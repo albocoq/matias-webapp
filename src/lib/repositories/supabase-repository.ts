@@ -5,7 +5,7 @@ import type {
   ChecklistRunResolution,
   EspressoCalibrationSpec,
   EspressoCalibrationSpecInput,
-  KitchenCategory,
+  RecipeCategory,
   OpsDataSnapshot,
   RecipeOrPrep,
   RecipeOrPrepInput,
@@ -23,6 +23,18 @@ function notConfigured(method: string): never {
 
 export class SupabaseOpsRepository implements OpsRepository {
   readonly providerName = "supabase" as const;
+
+  async listStaffNames(): Promise<string[]> {
+    return notConfigured("listStaffNames");
+  }
+
+  async saveStaffMember(_name: string, _previousName?: string): Promise<string[]> {
+    return notConfigured("saveStaffMember");
+  }
+
+  async deleteStaffMember(_name: string): Promise<string[]> {
+    return notConfigured("deleteStaffMember");
+  }
 
   async listChecklistItems(_filters?: {
     shift?: ShiftType;
@@ -63,7 +75,7 @@ export class SupabaseOpsRepository implements OpsRepository {
     return notConfigured("resetAllDailyChecklists");
   }
 
-  async listRecipes(_category?: KitchenCategory): Promise<RecipeOrPrep[]> {
+  async listRecipes(_category?: RecipeCategory): Promise<RecipeOrPrep[]> {
     return notConfigured("listRecipes");
   }
 

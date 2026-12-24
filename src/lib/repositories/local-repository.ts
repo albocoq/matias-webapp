@@ -1,4 +1,5 @@
 import {
+  BAR_RECIPES,
   SEED_CALIBRATION_SPEC,
   SEED_CHECKLIST_ITEMS,
   SEED_RECIPES,
@@ -14,7 +15,7 @@ import type {
   ChecklistRunResolution,
   EspressoCalibrationSpec,
   EspressoCalibrationSpecInput,
-  KitchenCategory,
+  RecipeCategory,
   OpsDataSnapshot,
   RecipeOrPrep,
   RecipeOrPrepInput,
@@ -26,7 +27,8 @@ import type { OpsRepository } from "./types";
 const STORAGE_KEY = "mati_cafe_ops_v1";
 
 interface LocalStoreState {
-  version: 1;
+  version: 1 | 2;
+  staffNames: string[];
   checklistItems: ChecklistItem[];
   recipes: RecipeOrPrep[];
   calibrationSpec: EspressoCalibrationSpec;
@@ -35,9 +37,21 @@ interface LocalStoreState {
 
 let memoryStore: LocalStoreState | null = null;
 
+// Keep legacy ties in their stored order and number each station independently.
+function numberChecklistItems(items: ChecklistItem[]): ChecklistItem[] {
+  const counts = new Map<string, number>();
+  return [...items].sort((a, b) => a.order - b.order).map(item => {
+    const group = `${item.shift}/${item.station}`;
+    const order = (counts.get(group) ?? 0) + 1;
+    counts.set(group, order);
+    return { ...item, order };
+  });
+}
+
 function createSeedStore(now: Date = new Date()): LocalStoreState {
   return {
-    version: 1,
+    version: 2,
+    staffNames: [],
     checklistItems: structuredClone(SEED_CHECKLIST_ITEMS),
     recipes: structuredClone(SEED_RECIPES),
     calibrationSpec: structuredClone(SEED_CALIBRATION_SPEC),
@@ -65,7 +79,7 @@ function readStore(now: Date = new Date()): LocalStoreState {
     }
     const parsed = JSON.parse(raw) as Partial<LocalStoreState>;
     if (
-      parsed.version !== 1 ||
+      (parsed.version !== 1 && parsed.version !== 2) ||
       !Array.isArray(parsed.checklistItems) ||
       !Array.isArray(parsed.recipes) ||
       !parsed.calibrationSpec ||
@@ -75,6 +89,18 @@ function readStore(now: Date = new Date()): LocalStoreState {
       writeStore(seeded);
       return seeded;
     }
+    parsed.checklistItems = numberChecklistItems(parsed.checklistItems);
+    parsed.staffNames = Array.isArray(parsed.staffNames)
+      ? parsed.staffNames.filter((name) => typeof name === "string")
+      : [];
+    if (parsed.version === 1) {
+      const existing = parsed.recipes;
+      parsed.recipes = [...existing, ...structuredClone(BAR_RECIPES.filter(
+        (seed) => !existing.some((recipe) => recipe.id === seed.id || recipe.slug === seed.slug),
+      ))];
+      parsed.version = 2;
+      writeStore(parsed as LocalStoreState);
+    }
     return parsed as LocalStoreState;
   } catch {
     const seeded = createSeedStore(now);
@@ -83,12 +109,13 @@ function readStore(now: Date = new Date()): LocalStoreState {
   }
 }
 
-function writeStore(next: LocalStoreState): void {
+function writeStore(next: LocalStoreState, requirePersistence = false): void {
   memoryStore = next;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
+    if (requirePersistence) throw new Error("No se pudo guardar los cambios en el almacenamiento de esta tableta.");
   }
 }
 
@@ -101,6 +128,36 @@ function generateId(prefix: string): string {
 
 export class LocalOpsRepository implements OpsRepository {
   readonly providerName = "local" as const;
+
+  async listStaffNames(): Promise<string[]> {
+    return [...readStore().staffNames];
+  }
+
+  async saveStaffMember(name: string, previousName?: string): Promise<string[]> {
+    const store = readStore();
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error("Introduce un nombre.");
+    if (previousName !== undefined && !store.staffNames.includes(previousName)) {
+      throw new Error("Esta persona ya no está en el equipo.");
+    }
+    const duplicate = store.staffNames.some((member) =>
+      member !== previousName && member.localeCompare(trimmed, "es", { sensitivity: "accent" }) === 0
+    );
+    if (duplicate) throw new Error("Este nombre ya está en el equipo.");
+
+    const staffNames = previousName === undefined
+      ? [...store.staffNames, trimmed]
+      : store.staffNames.map((member) => member === previousName ? trimmed : member);
+    writeStore({ ...store, staffNames });
+    return [...staffNames];
+  }
+
+  async deleteStaffMember(name: string): Promise<string[]> {
+    const store = readStore();
+    const staffNames = store.staffNames.filter((member) => member !== name);
+    writeStore({ ...store, staffNames });
+    return [...staffNames];
+  }
 
   async listChecklistItems(filters?: {
     shift?: ShiftType;
@@ -129,21 +186,21 @@ export class LocalOpsRepository implements OpsRepository {
       required: Boolean(input.required),
     };
 
-    const existingIndex = store.checklistItems.findIndex((item) => item.id === id);
-    const checklistItems = [...store.checklistItems];
-    if (existingIndex >= 0) {
-      checklistItems[existingIndex] = saved;
-    } else {
-      checklistItems.push(saved);
-    }
-
-    writeStore({ ...store, checklistItems });
+    const remaining = numberChecklistItems(store.checklistItems.filter(item => item.id !== id));
+    const sameList = (item: ChecklistItem) => item.shift === saved.shift && item.station === saved.station;
+    const lastPosition = remaining.filter(sameList).length + 1;
+    saved.order = Math.min(lastPosition, Math.max(1, Math.trunc(saved.order)));
+    const checklistItems = remaining.map(item =>
+      sameList(item) && item.order >= saved.order ? { ...item, order: item.order + 1 } : item
+    );
+    checklistItems.push(saved);
+    writeStore({ ...store, checklistItems }, true);
     return saved;
   }
 
   async deleteChecklistItem(id: string): Promise<void> {
     const store = readStore();
-    const checklistItems = store.checklistItems.filter((item) => item.id !== id);
+    const checklistItems = numberChecklistItems(store.checklistItems.filter((item) => item.id !== id));
     const checklistRuns: Record<ShiftType, ChecklistRun> = {
       apertura: {
         ...store.checklistRuns.apertura,
@@ -241,7 +298,7 @@ export class LocalOpsRepository implements OpsRepository {
     return checklistRuns;
   }
 
-  async listRecipes(category?: KitchenCategory): Promise<RecipeOrPrep[]> {
+  async listRecipes(category?: RecipeCategory): Promise<RecipeOrPrep[]> {
     const store = readStore();
     return store.recipes
       .filter((recipe) => !category || recipe.category === category)
@@ -270,6 +327,9 @@ export class LocalOpsRepository implements OpsRepository {
       updatedAt: nowIso,
     };
 
+    if (store.recipes.some((recipe) => recipe.id !== id && recipe.slug === saved.slug)) {
+      throw new Error("Ya existe una ficha con ese identificador.");
+    }
     const existingIndex = store.recipes.findIndex((recipe) => recipe.id === id);
     const recipes = [...store.recipes];
     if (existingIndex >= 0) {
@@ -278,7 +338,7 @@ export class LocalOpsRepository implements OpsRepository {
       recipes.push(saved);
     }
 
-    writeStore({ ...store, recipes });
+    writeStore({ ...store, recipes }, true);
     return saved;
   }
 
@@ -287,7 +347,7 @@ export class LocalOpsRepository implements OpsRepository {
     writeStore({
       ...store,
       recipes: store.recipes.filter((recipe) => recipe.id !== id),
-    });
+    }, true);
   }
 
   async getCalibrationSpec(): Promise<EspressoCalibrationSpec> {
@@ -323,6 +383,7 @@ export class LocalOpsRepository implements OpsRepository {
     }
 
     return {
+      staffNames: [...store.staffNames],
       checklistItems: [...store.checklistItems].sort((a, b) => a.order - b.order),
       recipes: [...store.recipes].sort((a, b) => a.title.localeCompare(b.title, "es")),
       calibrationSpec: store.calibrationSpec,

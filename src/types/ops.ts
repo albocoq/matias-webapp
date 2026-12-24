@@ -8,6 +8,8 @@ export type KitchenCategory =
   | "elaboraciones"
   | "limpieza-y-procedimientos";
 
+export type RecipeCategory = KitchenCategory | "barra";
+
 export type LocalDateKey = `${number}-${number}-${number}`;
 
 export type ChecklistSessionKey = `${LocalDateKey}::${ShiftType}`;
@@ -82,7 +84,7 @@ export interface RecipeOrPrep {
   id: string;
   slug: string;
   title: string;
-  category: KitchenCategory;
+  category: RecipeCategory;
   summary: string;
   media: RecipeMedia;
   ingredients: RecipeIngredient[];
@@ -113,6 +115,7 @@ export interface EspressoCalibrationSpec {
 }
 
 export interface OpsDataSnapshot {
+  staffNames: string[];
   checklistItems: ChecklistItem[];
   recipes: RecipeOrPrep[];
   calibrationSpec: EspressoCalibrationSpec;

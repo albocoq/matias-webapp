@@ -16,6 +16,7 @@ const PUBLIC_EXACT_PATHS = new Set([
 function isPublicAssetOrAuthApi(pathname: string): boolean {
   if (PUBLIC_EXACT_PATHS.has(pathname)) return true;
   if (pathname.startsWith("/_next/")) return true;
+  if (pathname.startsWith("/images/")) return true;
   if (pathname.startsWith("/icons/")) return true;
   if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) {
     return true;

@@ -2,10 +2,7 @@ import type {
   ChecklistItem,
   EspressoCalibrationSpec,
   HomeModule,
-  KitchenCategoryMeta,
   RecipeOrPrep,
-  ShiftType,
-  StationMeta,
 } from "@/types/ops";
 
 export const HOME_MODULES: readonly HomeModule[] = [
@@ -24,8 +21,8 @@ export const HOME_MODULES: readonly HomeModule[] = [
   {
     id: "manual-barista",
     title: "Manual de barista",
-    description: "Especificaciones de calibración de espresso y flujo.",
-    href: "/calibracion",
+    description: "Recetas de barra y calibración de espresso.",
+    href: "/manual/barra",
   },
   {
     id: "cocina",
@@ -35,38 +32,7 @@ export const HOME_MODULES: readonly HomeModule[] = [
   },
 ];
 
-export const SHIFT_LABELS: Record<ShiftType, string> = {
-  apertura: "Apertura",
-  cierre: "Cierre",
-};
-
-export const STATIONS: readonly StationMeta[] = [
-  { id: "barra", label: "Barra" },
-  { id: "cocina", label: "Cocina" },
-];
-
-export const KITCHEN_CATEGORIES: readonly KitchenCategoryMeta[] = [
-  {
-    id: "recetas-y-emplatado",
-    label: "Recetas y emplatado",
-    description: "Platos de carta, gramajes y montaje final.",
-  },
-  {
-    id: "mise-en-place",
-    label: "Mise en place",
-    description: "Preparación previa por partida antes de abrir.",
-  },
-  {
-    id: "elaboraciones",
-    label: "Elaboraciones",
-    description: "Salsas, masas, fermentos y bases internas.",
-  },
-  {
-    id: "limpieza-y-procedimientos",
-    label: "Limpieza y procedimientos",
-    description: "Protocolos de higiene, seguridad y cierre de cocina.",
-  },
-];
+export { KITCHEN_CATEGORIES, SHIFT_LABELS, STATIONS } from "@/lib/ops-catalog";
 
 export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
   {
@@ -214,7 +180,45 @@ export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
   },
 ];
 
+export const BAR_RECIPES: RecipeOrPrep[] = [
+  {
+    id: "rec-barra-flat-white",
+    slug: "flat-white",
+    title: "Flat white",
+    category: "barra",
+    summary: "Espresso doble con leche y una capa fina de microespuma.",
+    media: { url: "/images/flat_white.jpg", alt: "Flat white" },
+    ingredients: [
+      { id: "espresso", name: "Espresso doble", quantity: "1", unit: "ud" },
+      { id: "leche", name: "Leche", quantity: "120", unit: "ml" },
+    ],
+    steps: [
+      "Extraer el espresso según la calibración vigente.",
+      "Texturizar la leche hasta obtener una microespuma fina.",
+      "Verter la leche sobre el espresso y servir.",
+    ],
+    statusNote: { label: "Referencia", body: "Ajustar a la receta de la casa.", updatedAt: "2026-12-24" },
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "rec-barra-americano",
+    slug: "americano",
+    title: "Americano",
+    category: "barra",
+    summary: "Café largo de espresso doble y agua caliente.",
+    media: { url: null, alt: "Café americano" },
+    ingredients: [
+      { id: "espresso", name: "Espresso doble", quantity: "1", unit: "ud" },
+      { id: "agua", name: "Agua caliente", quantity: "120", unit: "ml" },
+    ],
+    steps: ["Servir el agua caliente en la taza.", "Añadir el espresso recién extraído."],
+    statusNote: { label: "Referencia", body: "Ajustar a la receta de la casa.", updatedAt: "2026-12-24" },
+    updatedAt: "2026-12-24",
+  },
+];
+
 export const SEED_RECIPES: RecipeOrPrep[] = [
+  ...BAR_RECIPES,
   {
     id: "rec-tostada-aguacate",
     slug: "tostada-aguacate",

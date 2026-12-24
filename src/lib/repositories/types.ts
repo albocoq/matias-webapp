@@ -5,7 +5,7 @@ import type {
   ChecklistRunResolution,
   EspressoCalibrationSpec,
   EspressoCalibrationSpecInput,
-  KitchenCategory,
+  RecipeCategory,
   OpsDataSnapshot,
   RecipeOrPrep,
   RecipeOrPrepInput,
@@ -15,6 +15,10 @@ import type {
 
 export interface OpsRepository {
   readonly providerName: "local" | "supabase";
+
+  listStaffNames(): Promise<string[]>;
+  saveStaffMember(name: string, previousName?: string): Promise<string[]>;
+  deleteStaffMember(name: string): Promise<string[]>;
 
   listChecklistItems(filters?: {
     shift?: ShiftType;
@@ -28,7 +32,7 @@ export interface OpsRepository {
   resetChecklistRun(shift: ShiftType, now?: Date): Promise<ChecklistRun>;
   resetAllDailyChecklists(now?: Date): Promise<Record<ShiftType, ChecklistRun>>;
 
-  listRecipes(category?: KitchenCategory): Promise<RecipeOrPrep[]>;
+  listRecipes(category?: RecipeCategory): Promise<RecipeOrPrep[]>;
   getRecipeBySlug(slug: string): Promise<RecipeOrPrep | null>;
   saveRecipe(input: RecipeOrPrepInput): Promise<RecipeOrPrep>;
   deleteRecipe(id: string): Promise<void>;

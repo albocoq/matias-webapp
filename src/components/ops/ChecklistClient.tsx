@@ -34,6 +34,7 @@ export interface ChecklistClientProps {
 export function ChecklistClient({ shift }: ChecklistClientProps) {
   const repo = useMemo(() => getOpsRepository(), []);
   const [station, setStation] = useState<Station>("barra");
+  const [staffNames, setStaffNames] = useState<string[]>([]);
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [run, setRun] = useState<ChecklistRun | null>(null);
   const [resetNotice, setResetNotice] = useState(false);
@@ -43,10 +44,12 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
   const loadChecklist = useCallback(async () => {
     try {
       setError(null);
-      const [loadedItems, resolution] = await Promise.all([
+      const [loadedItems, resolution, names] = await Promise.all([
         repo.listChecklistItems({ shift }),
         repo.getChecklistRun(shift),
+        repo.listStaffNames(),
       ]);
+      setStaffNames(names);
       setItems(loadedItems);
       setRun(resolution.run);
       if (resolution.wasReset) {
@@ -315,7 +318,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               htmlFor="responsible-name"
               className="font-body text-label-lg text-on-surface whitespace-nowrap"
             >
-              Nombre del responsable
+              Responsable
             </label>
             <div className="relative w-full max-w-xs">
               <PersonIcon
@@ -323,18 +326,27 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                   hasResponsible ? "text-secondary" : "text-on-surface-variant"
                 }`}
               />
-              <input
+              <select
                 id="responsible-name"
-                type="text"
                 value={stationState?.responsibleName ?? ""}
-                disabled={!stationState}
+                disabled={!stationState || staffNames.length === 0}
                 onChange={(event) => handleResponsibleChange(event.target.value)}
-                placeholder="Ej. Laura Gómez"
-                className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-full border border-outline bg-surface-low text-on-surface font-body text-body-lg placeholder:text-on-surface-variant/65 shadow-[0_4px_14px_-12px_rgba(26,24,22,0.2)] transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-tertiary/25 disabled:opacity-60"
-              />
+                className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-full border border-outline bg-surface-low text-on-surface font-body text-body-lg shadow-[0_4px_14px_-12px_rgba(26,24,22,0.2)] transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-tertiary/25 disabled:opacity-60"
+              >
+                <option value="" disabled>Selecciona un nombre</option>
+                {stationState?.responsibleName && !staffNames.includes(stationState.responsibleName) && (
+                  <option value={stationState.responsibleName}>{stationState.responsibleName}</option>
+                )}
+                {staffNames.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
             </div>
           </div>
         </div>
+        {stationState && staffNames.length === 0 && (
+          <p className="text-on-surface-variant">
+            Para añadir nombres, abre Equipo en Administración.
+          </p>
+        )}
 
         <div className="flex items-center gap-3.5">
           <div className="flex-1 h-2 rounded-full bg-surface-high/90 overflow-hidden shadow-[inset_0_1px_2px_rgba(26,24,22,0.08)]">
@@ -497,7 +509,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                         className="w-1.5 h-1.5 rounded-full bg-warning"
                         aria-hidden="true"
                       />
-                      Falta el nombre del responsable
+                      Selecciona un responsable
                     </span>
                   ) : null}
                   {missingRequired > 0 ? (

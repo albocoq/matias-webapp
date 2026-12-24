@@ -51,7 +51,7 @@ export function CalibrationClient() {
     >
       <AppTopBarSlot
         title="Calibración de espresso"
-        backHref="/"
+        backHref="/manual/barra"
         backLabel="Volver"
       />
 

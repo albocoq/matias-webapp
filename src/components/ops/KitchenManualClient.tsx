@@ -59,7 +59,7 @@ export function KitchenManualClient() {
       .listRecipes()
       .then((list) => {
         if (!active) return;
-        setRecipes(list);
+        setRecipes(list.filter((recipe) => recipe.category !== "barra"));
       })
       .catch((err) => {
         if (!active) return;
@@ -76,7 +76,7 @@ export function KitchenManualClient() {
   }, [repo]);
 
   const counts = useMemo(() => {
-    const map = new Map<KitchenCategory, number>();
+    const map = new Map<RecipeOrPrep["category"], number>();
     for (const recipe of recipes) {
       map.set(recipe.category, (map.get(recipe.category) ?? 0) + 1);
     }

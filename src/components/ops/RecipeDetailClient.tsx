@@ -10,9 +10,10 @@ import {
 } from "@/components/stitch/ShellSlots";
 import { KITCHEN_CATEGORIES } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
-import type { KitchenCategory, RecipeOrPrep } from "@/types/ops";
+import type { RecipeCategory, RecipeOrPrep } from "@/types/ops";
 
-const CATEGORY_FALLBACK_IMAGE: Record<KitchenCategory, string> = {
+const CATEGORY_FALLBACK_IMAGE: Record<RecipeCategory, string> = {
+  barra: "/images/espresso_extraction.jpg",
   "recetas-y-emplatado": "/images/avocado_toast.jpg",
   "mise-en-place": "/images/mise_en_place.jpg",
   elaboraciones: "/images/elaboraciones.jpg",
@@ -67,8 +68,8 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
 
   const categoryLabel = recipe
     ? KITCHEN_CATEGORIES.find((cat) => cat.id === recipe.category)?.label ??
-      recipe.category
-    : "Recetario de cocina";
+      "Recetas de barra"
+    : "Recetario";
 
   return (
     <div
@@ -78,7 +79,7 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
     >
       <AppTopBarSlot
         title={categoryLabel}
-        backHref="/manual/cocina"
+        backHref={recipe?.category === "barra" ? "/manual/barra" : "/manual/cocina"}
         backLabel="Volver"
       />
 

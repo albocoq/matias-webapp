@@ -149,7 +149,7 @@ export function HomeHubClient() {
       setApertura(computeShiftProgress(items, apRes.run, "apertura"));
       setCierre(computeShiftProgress(items, ciRes.run, "cierre"));
       setCalibration(spec);
-      setRecipeCount(recipes.length);
+      setRecipeCount(recipes.filter((recipe) => recipe.category !== "barra").length);
     } catch {
     }
   }, [repo]);
@@ -487,7 +487,7 @@ export function HomeHubClient() {
             className="col-span-12 md:col-span-7 grid grid-rows-2 gap-5 md:gap-6"
           >
             <Link
-              href="/calibracion"
+              href="/manual/barra"
               data-slot="home-module-card"
               data-module-id="manual-barista"
               style={{ animationDelay: "180ms" }}
@@ -527,7 +527,7 @@ export function HomeHubClient() {
                     Manual de barista
                   </h2>
                   <p className="font-body text-body-md text-on-primary/85 mt-1.5">
-                    Calibración de espresso, ratios y flujo de extracción
+                    Recetas de barra y calibración de espresso
                   </p>
                   {calibrationSpecs.length > 0 ? (
                     <div className="mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1 rounded-full bg-on-primary/[0.10] backdrop-blur-sm border border-on-primary/15 font-mono text-[0.72rem] text-on-primary/95 tabular-nums">
