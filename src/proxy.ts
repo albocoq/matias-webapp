@@ -27,7 +27,7 @@ function isProtectedPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
 
   if (isPublicAssetOrAuthApi(pathname)) {
