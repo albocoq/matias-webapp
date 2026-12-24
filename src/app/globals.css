@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+/*
+ * Silvestre — Manual de Servicio Design Tokens
+ * Imported from Stitch project: Café Tablet Kitchen OS (16034152444842240261)
+ */
+:root {
+  --stitch-bg: #f5ede0;
+  --stitch-surface: #fbf7f0;
+  --stitch-surface-container: #efe5d6;
+  --stitch-surface-high: #e6dac8;
+  --stitch-fg: #1a1816;
+  --stitch-fg-muted: #574e46;
+  --stitch-border: #ddd2c4;
+  --stitch-border-strong: #c9bcae;
+  --stitch-accent: #8a5e3b;
+  --stitch-espresso: #1a1816;
+  --stitch-roast: #583733;
+  --stitch-olive: #5d613b;
+  --stitch-caramel: #a67b56;
+}
+
+@theme inline {
+  /* Colors */
+  --color-primary: #1a1816;
+  --color-on-primary: #fbf7f0;
+  --color-primary-container: #583733;
+  --color-on-primary-container: #fbf7f0;
+  --color-secondary: #5d613b;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e3e6cc;
+  --color-on-secondary-container: #262916;
+  --color-tertiary: #8a5e3b;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #f2e2d2;
+  --color-on-tertiary-container: #3b2412;
+
+  --color-espresso: #1a1816;
+  --color-roast: #583733;
+  --color-olive: #5d613b;
+  --color-caramel: #a67b56;
+  --color-sand: #eae0d0;
+  --color-sand-muted: #d8cebe;
+
+  --color-surface: #f5ede0;
+  --color-surface-low: #fbf7f0;
+  --color-surface-container: #efe5d6;
+  --color-surface-high: #e6dac8;
+  --color-on-surface: #1a1816;
+  --color-on-surface-variant: #574e46;
+  --color-outline: #c9bcae;
+  --color-outline-variant: #ddd2c4;
+
+  --color-success: #4b5d36;
+  --color-on-success: #ffffff;
+  --color-warning: #9a6324;
+  --color-on-warning: #ffffff;
+  --color-error: #a33327;
+  --color-on-error: #ffffff;
+
+  /* Fonts (bound from next/font/google variables on <html>) */
+  --font-display: var(--font-playfair-display), "Playfair Display", Georgia, serif;
+  --font-headline: var(--font-playfair-display), "Playfair Display", Georgia, serif;
+  --font-title: var(--font-raleway), "Raleway", system-ui, sans-serif;
+  --font-body: var(--font-raleway), "Raleway", system-ui, sans-serif;
+  --font-label: var(--font-raleway), "Raleway", system-ui, sans-serif;
+  --font-mono: var(--font-source-code-pro), "Source Code Pro", ui-monospace, monospace;
+
+  /* Type scale */
+  --text-display-lg: 2.5rem;
+  --text-display-lg--line-height: 2.875rem;
+  --text-display-lg--letter-spacing: -0.03125rem;
+  --text-display-lg--font-weight: 700;
+
+  --text-display-lg-mobile: 1.75rem;
+  --text-display-lg-mobile--line-height: 2.125rem;
+  --text-display-lg-mobile--letter-spacing: -0.015625rem;
+  --text-display-lg-mobile--font-weight: 700;
+
+  --text-headline-lg: 1.875rem;
+  --text-headline-lg--line-height: 2.25rem;
+  --text-headline-lg--letter-spacing: -0.015625rem;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 1.375rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--letter-spacing: 0rem;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.5rem;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.375rem;
+  --text-title-md--letter-spacing: 0.00625rem;
+  --text-title-md--font-weight: 600;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-lg--font-weight: 500;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-md--letter-spacing: 0.00625rem;
+  --text-body-md--font-weight: 500;
+
+  --text-label-lg: 0.9375rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.009375rem;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.01875rem;
+  --text-label-sm--font-weight: 600;
+
+  --text-mono-md: 1rem;
+  --text-mono-md--line-height: 1.375rem;
+  --text-mono-md--letter-spacing: 0.03125rem;
+  --text-mono-md--font-weight: 600;
+
+  /* Shapes */
+  --radius-sm: 6px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Spacing */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+  --spacing-page-margin: 24px;
+
+  /* Motion */
+  --transition-duration-state-change: 100ms;
+  --transition-duration-surface-enter: 200ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--stitch-bg);
+    color: var(--stitch-fg);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-raleway), "Raleway", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+/* Editorial ambient canvas & tactile hospitality surfaces */
+.silvestre-canvas {
+  position: relative;
+  background-color: var(--stitch-bg);
+  background-image:
+    radial-gradient(
+      90% 60% at 8% 0%,
+      rgba(251, 247, 240, 0.78) 0%,
+      rgba(251, 247, 240, 0) 60%
+    ),
+    radial-gradient(
+      70% 55% at 96% 100%,
+      rgba(166, 123, 86, 0.14) 0%,
+      rgba(166, 123, 86, 0) 65%
+    );
+}
+
+.silvestre-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.silvestre-card-light {
+  background: linear-gradient(165deg, #fdfaf5 0%, #fbf7f0 55%, #f5ece0 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 1px 2px rgba(26, 24, 22, 0.05),
+    0 14px 36px -16px rgba(26, 24, 22, 0.16);
+}
+
+.silvestre-card-light:hover {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 2px 6px rgba(26, 24, 22, 0.07),
+    0 20px 44px -18px rgba(88, 55, 51, 0.22);
+}
+
+.silvestre-card-espresso {
+  background:
+    radial-gradient(
+      85% 70% at 92% 6%,
+      rgba(138, 94, 59, 0.28) 0%,
+      rgba(88, 55, 51, 0.18) 38%,
+      rgba(26, 24, 22, 0) 72%
+    ),
+    linear-gradient(165deg, #231e1b 0%, #1a1816 62%, #141110 100%);
+  box-shadow:
+    0 1px 0 rgba(251, 247, 240, 0.12) inset,
+    0 2px 6px rgba(26, 24, 22, 0.18),
+    0 18px 40px -16px rgba(26, 24, 22, 0.45);
+}
+
+.silvestre-card-espresso:hover {
+  box-shadow:
+    0 1px 0 rgba(251, 247, 240, 0.18) inset,
+    0 4px 10px rgba(26, 24, 22, 0.22),
+    0 24px 48px -18px rgba(26, 24, 22, 0.56);
+}
+
+.silvestre-card-photo {
+  box-shadow:
+    0 2px 6px rgba(26, 24, 22, 0.14),
+    0 20px 42px -18px rgba(26, 24, 22, 0.44);
+}
+
+.silvestre-card-photo:hover {
+  box-shadow:
+    0 4px 12px rgba(26, 24, 22, 0.18),
+    0 26px 52px -18px rgba(26, 24, 22, 0.55);
+}
+
+@keyframes silvestreFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.silvestre-enter {
+  animation: silvestreFadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .silvestre-enter {
+    animation: none;
+  }
+}

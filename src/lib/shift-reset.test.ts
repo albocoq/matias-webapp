@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildChecklistSessionKey,
+  createEmptyChecklistRun,
+  finalizeStationChecklist,
+  getLocalDateKey,
+  getStationCompletionSummary,
+  isChecklistRunStale,
+  resolveChecklistRun,
+  setStationResponsibleName,
+  toggleChecklistItem,
+} from "./shift-reset.ts";
+
+test("getLocalDateKey uses local calendar date instead of UTC ISO date", () => {
+  const localNight = new Date(2026, 11, 24, 23, 45, 0);
+  assert.equal(getLocalDateKey(localNight), "2026-12-24");
+});
+
+test("resolveChecklistRun keeps run on the same local date and shift", () => {
+  const morning = new Date(2026, 11, 24, 8, 0, 0);
+  const later = new Date(2026, 11, 24, 11, 30, 0);
+
+  let run = createEmptyChecklistRun("apertura", morning);
+  run = setStationResponsibleName(run, "barra", "Ana", morning);
+  run = toggleChecklistItem(run, "barra", "ap-barra-1", morning);
+
+  const resolved = resolveChecklistRun(run, "apertura", later);
+  assert.equal(resolved.wasReset, false);
+  assert.equal(resolved.run.stations.barra.responsibleName, "Ana");
+  assert.deepEqual(resolved.run.stations.barra.checkedItemIds, ["ap-barra-1"]);
+});
+
+test("resolveChecklistRun resets run when local date changes", () => {
+  const dayOne = new Date(2026, 11, 24, 22, 0, 0);
+  const dayTwo = new Date(2026, 11, 25, 7, 15, 0);
+
+  let run = createEmptyChecklistRun("apertura", dayOne);
+  run = setStationResponsibleName(run, "barra", "Luis", dayOne);
+  run = toggleChecklistItem(run, "barra", "ap-barra-1", dayOne);
+
+  assert.equal(isChecklistRunStale(run, "apertura", dayTwo), true);
+
+  const resolved = resolveChecklistRun(run, "apertura", dayTwo);
+  assert.equal(resolved.wasReset, true);
+  assert.equal(
+    resolved.run.sessionKey,
+    buildChecklistSessionKey("2026-12-25", "apertura"),
+  );
+  assert.equal(resolved.run.stations.barra.responsibleName, "");
+  assert.deepEqual(resolved.run.stations.barra.checkedItemIds, []);
+});
+
+test("resolveChecklistRun resets run when shift differs", () => {
+  const now = new Date(2026, 11, 24, 14, 0, 0);
+  const aperturaRun = createEmptyChecklistRun("apertura", now);
+  const resolved = resolveChecklistRun(aperturaRun, "cierre", now);
+
+  assert.equal(resolved.wasReset, true);
+  assert.equal(resolved.run.shift, "cierre");
+  assert.equal(resolved.run.sessionKey, "2026-12-24::cierre");
+});
+
+test("completion summary requires responsible name and all required items", () => {
+  const now = new Date(2026, 11, 24, 9, 0, 0);
+  const items = [
+    {
+      id: "i1",
+      shift: "apertura" as const,
+      station: "barra" as const,
+      title: "Required",
+      order: 1,
+      required: true,
+    },
+    {
+      id: "i2",
+      shift: "apertura" as const,
+      station: "barra" as const,
+      title: "Optional",
+      order: 2,
+      required: false,
+    },
+  ];
+
+  let run = createEmptyChecklistRun("apertura", now);
+  assert.equal(
+    getStationCompletionSummary(items, run, "apertura", "barra").canFinalize,
+    false,
+  );
+
+  run = toggleChecklistItem(run, "barra", "i1", now);
+  assert.equal(
+    getStationCompletionSummary(items, run, "apertura", "barra").canFinalize,
+    false,
+  );
+
+  run = setStationResponsibleName(run, "barra", "Marta", now);
+  assert.equal(
+    getStationCompletionSummary(items, run, "apertura", "barra").canFinalize,
+    true,
+  );
+
+  run = finalizeStationChecklist(run, "barra", now);
+  assert.ok(run.stations.barra.finalizedAt);
+
+  // Unchecking an item clears the finalized timestamp.
+  run = toggleChecklistItem(run, "barra", "i1", now);
+  assert.equal(run.stations.barra.finalizedAt, null);
+});
