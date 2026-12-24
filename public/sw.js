@@ -1,13 +1,6 @@
 /* eslint-disable no-restricted-globals */
-const CACHE_NAME = "silvestre-ops-shell-v2";
-const SHELL_ROUTES = [
-  "/",
-  "/manifest.webmanifest",
-  "/checklist/apertura",
-  "/checklist/cierre",
-  "/manual/cocina",
-  "/calibracion",
-];
+const CACHE_NAME = "silvestre-ops-shell-v3";
+const SHELL_ROUTES = ["/login", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -46,7 +39,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && !response.redirected) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }

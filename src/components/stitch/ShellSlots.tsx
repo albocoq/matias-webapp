@@ -8,11 +8,7 @@ import {
   SilvestreMark,
 } from "@/components/stitch/Icons";
 import type { HomeModule, RecipeMedia } from "@/types/ops";
-
-/**
- * Silvestre — Manual de Servicio structural UI slots.
- * Styled strictly with the Stitch MCP design tokens in src/app/globals.css.
- */
+import Image from "next/image";
 
 export interface AppTopBarSlotProps {
   title: string;
@@ -152,16 +148,9 @@ export function MediaSlot({
     <figure
       data-slot="recipe-media-slot"
       className="silvestre-card-light rounded-[18px] border border-outline-variant/90 p-3 flex flex-col gap-3 h-full"
-    >
+    > 
       <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[300px] bg-espresso">
-        {src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src}
-            alt={media.alt}
-            className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
-          />
-        ) : (
+        {src ? <Image src={src} alt={media.alt} fill className="object-cover transition-transform duration-700 ease-out hover:scale-[1.03]" /> : (
           <div
             role="img"
             aria-label={media.alt}

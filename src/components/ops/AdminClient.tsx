@@ -80,7 +80,6 @@ export function AdminClient() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Checklist form state
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [itemShift, setItemShift] = useState<ShiftType>("apertura");
   const [itemStation, setItemStation] = useState<Station>("barra");
@@ -89,7 +88,6 @@ export function AdminClient() {
   const [itemOrder, setItemOrder] = useState(1);
   const [itemRequired, setItemRequired] = useState(true);
 
-  // Recipe form state
   const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
   const [recipeSlug, setRecipeSlug] = useState("");
   const [recipeTitle, setRecipeTitle] = useState("");
@@ -104,7 +102,6 @@ export function AdminClient() {
   const [recipeStatusLabel, setRecipeStatusLabel] = useState("Vigente");
   const [recipeStatusBody, setRecipeStatusBody] = useState("");
 
-  // Calibration form state
   const [calForm, setCalForm] = useState<EspressoCalibrationSpec | null>(null);
   const [calStepsText, setCalStepsText] = useState("");
 
@@ -121,7 +118,7 @@ export function AdminClient() {
   }, [repo]);
 
   useEffect(() => {
-    fetch("/api/admin/auth", { method: "GET" })
+    fetch("/api/auth/admin", { method: "GET" })
       .then((res) => res.json() as Promise<{ authenticated?: boolean }>)
       .then((data) => {
         setAuthenticated(Boolean(data.authenticated));
@@ -144,10 +141,10 @@ export function AdminClient() {
     event?.preventDefault();
     if (!passcode.trim()) return;
     setAuthError(null);
-    const res = await fetch("/api/admin/auth", {
+    const res = await fetch("/api/auth/admin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ passcode }),
+      body: JSON.stringify({ pin: passcode }),
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -159,10 +156,15 @@ export function AdminClient() {
   };
 
   const handleLock = async () => {
-    await fetch("/api/admin/auth", { method: "DELETE" });
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "admin" }),
+    });
     setAuthenticated(false);
     setSnapshot(null);
     setFeedback(null);
+    window.location.assign("/");
   };
 
   const appendDigit = (digit: string) => {
@@ -410,7 +412,6 @@ export function AdminClient() {
                 PIN / Código de acceso
               </label>
 
-              {/* Visual PIN dots above accessible input */}
               <div className="relative rounded-[14px] border border-outline bg-surface px-4 min-h-[58px] flex items-center justify-center shadow-[inset_0_2px_4px_rgba(26,24,22,0.06)] focus-within:border-primary focus-within:ring-2 focus-within:ring-tertiary/25">
                 <div
                   aria-hidden="true"
@@ -551,7 +552,6 @@ export function AdminClient() {
           </aside>
         ) : null}
 
-        {/* Admin Section Tabs */}
         <div className="silvestre-enter flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-outline-variant/80">
           <nav
             aria-label="Secciones de administración"
@@ -608,7 +608,6 @@ export function AdminClient() {
             data-slot="admin-checklists"
             className="silvestre-enter grid grid-cols-12 gap-6 items-start"
           >
-            {/* Existing items */}
             <div className="silvestre-card-light col-span-12 lg:col-span-8 rounded-[18px] border border-outline-variant/90 overflow-hidden">
               <div className="px-6 py-4 bg-surface-container/75 border-b border-outline-variant/85 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-baseline gap-3">
@@ -697,7 +696,6 @@ export function AdminClient() {
               </ul>
             </div>
 
-            {/* Form card */}
             <form
               onSubmit={handleSaveChecklistItem}
               className="silvestre-card-light col-span-12 lg:col-span-4 lg:sticky lg:top-6 rounded-[18px] border border-outline-variant/90 p-6 flex flex-col gap-4"
@@ -812,7 +810,6 @@ export function AdminClient() {
             data-slot="admin-recipes"
             className="silvestre-enter flex flex-col gap-6"
           >
-            {/* Existing recipes table */}
             <div className="silvestre-card-light rounded-[18px] border border-outline-variant/90 overflow-hidden">
               <div className="px-6 py-4 bg-surface-container/75 border-b border-outline-variant/85 flex items-center justify-between gap-4">
                 <h2 className="font-headline font-semibold text-[1.45rem] text-on-surface">
@@ -898,7 +895,6 @@ export function AdminClient() {
               </div>
             </div>
 
-            {/* Recipe editor form */}
             <form
               onSubmit={handleSaveRecipe}
               className="silvestre-card-light rounded-[18px] border border-outline-variant/90 p-6 flex flex-col gap-4"

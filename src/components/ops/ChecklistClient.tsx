@@ -65,7 +65,6 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
     void loadChecklist();
   }, [loadChecklist]);
 
-  // Auto-reset check when returning to the tablet tab or crossing local midnight.
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
@@ -171,7 +170,6 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
         }
       />
 
-      {/* Editorial Shift Header Strip */}
       <section className="relative z-10 bg-surface-low/80 backdrop-blur-md px-6 md:px-8 py-4 border-b border-outline-variant/85 shadow-[0_6px_20px_-16px_rgba(26,24,22,0.25)]">
         <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
@@ -262,7 +260,6 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
           </aside>
         ) : null}
 
-        {/* Station Tabs + Responsible Person Input */}
         <div className="silvestre-enter flex flex-wrap items-center justify-between gap-4">
           <div
             role="tablist"
@@ -339,7 +336,6 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
           </div>
         </div>
 
-        {/* Sleek Progress Rail */}
         <div className="flex items-center gap-3.5">
           <div className="flex-1 h-2 rounded-full bg-surface-high/90 overflow-hidden shadow-[inset_0_1px_2px_rgba(26,24,22,0.08)]">
             <div
@@ -385,7 +381,6 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               </div>
             ) : null}
 
-            {/* 2-Column Tactile Checklist Card */}
             <section
               aria-label="Lista de tareas"
               data-slot="checklist-items"
@@ -470,8 +465,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                 </ul>
               )}
             </section>
-
-            {/* Full-Width Primary Submit CTA */}
+              
             <footer data-slot="checklist-actions" className="pt-0.5">
               <button
                 type="button"

@@ -14,19 +14,7 @@ import type {
 } from "@/types/ops";
 import type { OpsRepository } from "./types";
 
-/**
- * Supabase adapter skeleton for V1+ migration.
- *
- * Suggested tables:
- * - `checklist_items` (id, shift, station, title, notes, order, required)
- * - `checklist_runs` (session_key PK, date_key, shift, stations jsonb, updated_at)
- * - `recipes` (id, slug unique, title, category, summary, media jsonb, ingredients jsonb, steps jsonb, status_note jsonb, updated_at)
- * - `calibration_specs` (id PK, name, coffee_origin, ratio, metrics jsonb, workflow_steps jsonb, notes, updated_at)
- *
- * Install `@supabase/supabase-js` and wire the client using
- * `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
- * then set `NEXT_PUBLIC_DATA_PROVIDER=supabase`.
- */
+
 function notConfigured(method: string): never {
   throw new Error(
     `SupabaseOpsRepository.${method} is not wired yet. Configure Supabase client and tables, or keep NEXT_PUBLIC_DATA_PROVIDER=local.`,

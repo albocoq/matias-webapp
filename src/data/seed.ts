@@ -69,7 +69,6 @@ export const KITCHEN_CATEGORIES: readonly KitchenCategoryMeta[] = [
 ];
 
 export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
-  // Apertura - Barra
   {
     id: "ap-barra-1",
     shift: "apertura",
@@ -113,7 +112,6 @@ export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
     required: false,
   },
 
-  // Apertura - Cocina
   {
     id: "ap-cocina-1",
     shift: "apertura",
@@ -148,7 +146,6 @@ export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
     required: false,
   },
 
-  // Cierre - Barra
   {
     id: "ci-barra-1",
     shift: "cierre",
@@ -182,7 +179,6 @@ export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
     required: true,
   },
 
-  // Cierre - Cocina
   {
     id: "ci-cocina-1",
     shift: "cierre",

@@ -122,7 +122,6 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
             data-slot="recipe-detail"
             className="flex-1 flex flex-col gap-5"
           >
-            {/* Recipe Header */}
             <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
               <div className="min-w-0">
                 <div className="flex items-center flex-wrap gap-2.5 mb-1">
@@ -163,9 +162,7 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
               </div>
             </header>
 
-            {/* Split Tablet Content Grid */}
             <div className="grid grid-cols-12 gap-6 flex-1 items-start">
-              {/* Left Column: Sticky Framed Media Preview */}
               <div
                 style={{ animationDelay: "60ms" }}
                 className="silvestre-enter col-span-12 md:col-span-5 md:sticky md:top-6"
@@ -179,9 +176,7 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                 </div>
               </div>
 
-              {/* Right Column: Ingredients Table + Interactive Numbered Steps + Status Note */}
               <div className="col-span-12 md:col-span-7 flex flex-col gap-5">
-                {/* Structured Spec Table */}
                 <section
                   aria-label="Ingredientes y medidas"
                   data-slot="recipe-ingredients"
@@ -223,7 +218,6 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                   </table>
                 </section>
 
-                {/* Interactive Numbered Step-by-Step Card */}
                 <section
                   aria-label="Pasos numerados"
                   data-slot="recipe-steps"

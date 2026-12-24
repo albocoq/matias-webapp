@@ -3,7 +3,6 @@ export type AuthRole = "staff" | "admin";
 export const STAFF_SESSION_COOKIE = "silvestre_staff";
 export const ADMIN_SESSION_COOKIE = "silvestre_admin";
 
-/** 180 days — staff only need to unlock each tablet roughly twice a year. */
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 
 const encoder = new TextEncoder();
@@ -92,10 +91,6 @@ async function hmacSha256(secret: string, message: string): Promise<Uint8Array> 
   return new Uint8Array(signature);
 }
 
-/**
- * Constant-time PIN verification by comparing HMAC-SHA256 digests of both the
- * submitted input and the configured PIN (avoids length and timing leaks).
- */
 export async function verifyPin(
   role: AuthRole,
   input: string,

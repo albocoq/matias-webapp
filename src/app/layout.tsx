@@ -30,6 +30,10 @@ export const metadata: Metadata = {
   description:
     "Manual operativo y checklists diarios para tablets Android en modo horizontal.",
   manifest: "/manifest.webmanifest",
+  robots: {
+    index: false,
+    follow: false,
+  },
   appleWebApp: {
     capable: true,
     title: "Silvestre",

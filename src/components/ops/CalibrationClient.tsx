@@ -5,6 +5,7 @@ import { ScaleIcon } from "@/components/stitch/Icons";
 import { AppTopBarSlot, StatusNoteSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
 import type { EspressoCalibrationSpec, EspressoMetricKey } from "@/types/ops";
+import Image from "next/image";
 
 const METRIC_DOT_CLASSES: Record<EspressoMetricKey, string> = {
   dose: "bg-caramel",
@@ -74,7 +75,6 @@ export function CalibrationClient() {
             data-slot="calibration-spec"
             className="flex-1 flex flex-col justify-between gap-5"
           >
-            {/* Title & Coffee Lot Subtitle */}
             <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
               <div>
                 <span className="font-mono text-[0.7rem] uppercase tracking-[0.16em] text-tertiary">
@@ -96,17 +96,15 @@ export function CalibrationClient() {
               </span>
             </header>
 
-            {/* Split Media + 2x2 KPI Tiles & Ratio Bar */}
             <div className="grid grid-cols-12 gap-5 md:gap-6 flex-1 items-stretch">
-              {/* Left: Framed Reference Photo */}
               <div
                 style={{ animationDelay: "60ms" }}
                 className="silvestre-enter silvestre-card-light col-span-12 md:col-span-6 rounded-[18px] border border-outline-variant/90 p-3 flex flex-col"
               >
                 <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[300px] bg-espresso">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/images/espresso_scale.jpg"
+                  <Image
+                    src={"/images/espresso_scale.jpg"}
+                    fill
                     alt="Taza de espresso sobre báscula digital junto a portafiltro cargado"
                     className="w-full h-full object-cover"
                   />
@@ -133,7 +131,6 @@ export function CalibrationClient() {
                 </div>
               </div>
 
-              {/* Right: 2x2 Editorial KPI Metric Tiles + Ratio Bar */}
               <div className="col-span-12 md:col-span-6 flex flex-col gap-4">
                 <section
                   aria-label="Métricas de extracción"
@@ -206,7 +203,6 @@ export function CalibrationClient() {
                   })}
                 </section>
 
-                {/* Ratio Bar */}
                 <div
                   data-slot="calibration-ratio"
                   style={{ animationDelay: "280ms" }}
@@ -228,7 +224,6 @@ export function CalibrationClient() {
               </div>
             </div>
 
-            {/* Bottom Horizontal Workflow Strip */}
             <section
               aria-label="Pasos del flujo de trabajo"
               data-slot="calibration-workflow"

@@ -89,7 +89,6 @@ function writeStore(next: LocalStoreState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // Ignore storage quota errors in restricted browser contexts.
   }
 }
 

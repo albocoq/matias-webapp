@@ -19,10 +19,6 @@ function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/**
- * Formats the device's local calendar date as YYYY-MM-DD.
- * Intentionally avoids `toISOString()` so UTC offset shifts never reset checklists early/late.
- */
 export function getLocalDateKey(date: Date = new Date()): LocalDateKey {
   const year = date.getFullYear();
   const month = pad2(date.getMonth() + 1);
@@ -62,9 +58,6 @@ export function createEmptyChecklistRun(
   };
 }
 
-/**
- * Returns true when an existing checklist run belongs to a different local date or shift.
- */
 export function isChecklistRunStale(
   run: Pick<ChecklistRun, "dateKey" | "shift" | "sessionKey">,
   shift: ShiftType,
@@ -79,9 +72,6 @@ export function isChecklistRunStale(
   );
 }
 
-/**
- * Returns the active checklist run for today + shift, resetting cleanly when stale or missing.
- */
 export function resolveChecklistRun(
   existing: ChecklistRun | null | undefined,
   shift: ShiftType,
@@ -198,7 +188,6 @@ export function getStationCompletionSummary(
   };
 }
 
-/** Milliseconds remaining until the next local midnight, for optional live auto-reset timers. */
 export function getMsUntilNextLocalMidnight(now: Date = new Date()): number {
   const nextMidnight = new Date(
     now.getFullYear(),

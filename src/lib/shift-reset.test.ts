@@ -103,7 +103,6 @@ test("completion summary requires responsible name and all required items", () =
   run = finalizeStationChecklist(run, "barra", now);
   assert.ok(run.stations.barra.finalizedAt);
 
-  // Unchecking an item clears the finalized timestamp.
   run = toggleChecklistItem(run, "barra", "i1", now);
   assert.equal(run.stations.barra.finalizedAt, null);
 });

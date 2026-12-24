@@ -8,10 +8,8 @@ export type KitchenCategory =
   | "elaboraciones"
   | "limpieza-y-procedimientos";
 
-/** Local calendar date formatted as YYYY-MM-DD in the tablet's local timezone. */
 export type LocalDateKey = `${number}-${number}-${number}`;
 
-/** Composite session key formatted as `${LocalDateKey}::${ShiftType}`. */
 export type ChecklistSessionKey = `${LocalDateKey}::${ShiftType}`;
 
 export interface HomeModule {
@@ -108,7 +106,6 @@ export interface EspressoCalibrationSpec {
   name: string;
   coffeeOrigin: string;
   ratio: string;
-  /** Strictly 4 calibration metrics for the landscape spec layout. */
   metrics: [EspressoMetric, EspressoMetric, EspressoMetric, EspressoMetric];
   workflowSteps: string[];
   notes: string;

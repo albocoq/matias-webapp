@@ -13,7 +13,6 @@ export function ServiceWorkerRegistrar() {
     }
 
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-      // Non-fatal in V1 shell caching mode.
     });
   }, []);
 

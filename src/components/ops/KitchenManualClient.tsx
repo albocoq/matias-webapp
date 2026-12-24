@@ -7,6 +7,7 @@ import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { KITCHEN_CATEGORIES } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
 import type { KitchenCategory, RecipeOrPrep } from "@/types/ops";
+import Image from "next/image";
 
 const CATEGORY_VISUALS: Record<
   KitchenCategory,
@@ -149,7 +150,6 @@ export function KitchenManualClient() {
           </aside>
         ) : null}
 
-        {/* 2x2 Visual Category Photo Grid */}
         <section
           aria-label="Categorías de cocina"
           data-slot="kitchen-categories"
@@ -180,9 +180,9 @@ export function KitchenManualClient() {
                   }`}
                 >
                   <div className="relative w-full h-[188px] overflow-hidden bg-espresso">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={visual.image}
+                      fill
                       alt={category.label}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
@@ -230,8 +230,7 @@ export function KitchenManualClient() {
             );
           })}
         </section>
-
-        {/* Filtered Recipes List */}
+          
         <section
           aria-label="Recetas y procedimientos"
           data-slot="recipe-list"

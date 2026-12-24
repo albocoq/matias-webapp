@@ -30,10 +30,25 @@ pnpm build
 pnpm start
 ```
 
-### Admin Passcode
+### Access Protection & Environment Variables
 
-- Set `ADMIN_PASSCODE` (and optionally `ADMIN_SESSION_SECRET`) in `.env.local` or deployment environment variables.
-- If unset in local dev, `/api/admin/auth` falls back to `1234`. **Always override this before deploying.**
+Configure these environment variables in `.env.local` (or in your hosting platform before deploying):
+
+- `STAFF_ACCESS_PIN` — shared PIN to unlock the main PWA (`/`, `/checklist/*`, `/manual/*`, `/recetas/*`, `/calibracion`) on the café's tablets.
+- `ADMIN_ACCESS_PIN` — separate PIN to unlock `/admin` (and `/api/admin/*` routes).
+- `AUTH_COOKIE_SECRET` — long random secret used to sign/verify the `HttpOnly`, `SameSite=Lax`, `Secure` (in production) session cookies. Generate one with:
+
+```bash
+openssl rand -hex 32
+```
+
+All three variables are required; authentication fails closed if any are missing.
+
+**Unlocking the 2 Android tablets:**
+1. Open the deployed HTTPS URL (or install the PWA) on each tablet in landscape mode.
+2. You will be redirected to `/login` (*"Ingresá el código del local"*).
+3. Enter `STAFF_ACCESS_PIN` once per tablet using the numeric keypad. The signed session cookie lasts **180 days**, so staff will not need to re-enter it daily.
+4. When a manager taps **Admin** (or visits `/admin`), they enter `ADMIN_ACCESS_PIN` on `/login?mode=admin`. Tap **Bloquear PIN** in `/admin` when finished to clear only the admin session cookie (or `POST /api/auth/logout` with `{ "scope": "all" | "staff" | "admin" }`). To revoke access on all tablets immediately, rotate `AUTH_COOKIE_SECRET`.
 
 ## Swapping to Supabase Later
 

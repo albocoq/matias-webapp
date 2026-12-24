@@ -18,6 +18,7 @@ import type {
   ShiftType,
   Station,
 } from "@/types/ops";
+import Image from "next/image";
 
 interface StationProgress {
   done: number;
@@ -117,7 +118,6 @@ function getGreeting(date: Date): string {
 }
 
 function getActiveShift(date: Date): ShiftType {
-  // Apertura through early afternoon, Cierre from 15:00 onward
   return date.getHours() < 15 ? "apertura" : "cierre";
 }
 
@@ -151,7 +151,6 @@ export function HomeHubClient() {
       setCalibration(spec);
       setRecipeCount(recipes.length);
     } catch {
-      // Keep Hub navigable even if localStorage read fails.
     }
   }, [repo]);
 
@@ -219,7 +218,6 @@ export function HomeHubClient() {
         data-route="home"
         className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 pt-5 pb-6 flex flex-col gap-5"
       >
-        {/* Slim Editorial Masthead */}
         <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
           <div className="flex items-baseline gap-3.5 min-w-0">
             <h1 className="font-headline italic font-medium text-[1.85rem] md:text-[2.15rem] leading-none tracking-[-0.02em] text-on-surface">
@@ -251,14 +249,11 @@ export function HomeHubClient() {
           </div>
         </header>
 
-        {/* Main 2×2 Editorial Tablet Grid */}
         <div className="flex-1 grid grid-cols-12 gap-5 md:gap-6 items-stretch min-h-0">
-          {/* Left Column: Operational Shift Cards (Apertura & Cierre) */}
           <section
             aria-label="Checklists de turno"
             className="col-span-12 md:col-span-5 grid grid-rows-2 gap-5 md:gap-6"
           >
-            {/* Module 1: Apertura (Warm Parchment Edition) */}
             <Link
               href="/checklist/apertura"
               data-slot="home-module-card"
@@ -266,7 +261,6 @@ export function HomeHubClient() {
               style={{ animationDelay: "60ms" }}
               className="silvestre-enter silvestre-card-light group relative rounded-[18px] border border-outline-variant/90 p-6 flex flex-col justify-between overflow-hidden transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-tertiary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
-              {/* Soft warm ambient accent in corner */}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-caramel/[0.10] blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-75"
@@ -376,7 +370,6 @@ export function HomeHubClient() {
               </div>
             </Link>
 
-            {/* Module 2: Cierre (Deep Roast Velvet Edition) */}
             <Link
               href="/checklist/cierre"
               data-slot="home-module-card"
@@ -489,12 +482,10 @@ export function HomeHubClient() {
             </Link>
           </section>
 
-          {/* Right Column: Editorial Photography-Framed Manuals */}
           <section
             aria-label="Manuales operativos"
             className="col-span-12 md:col-span-7 grid grid-rows-2 gap-5 md:gap-6"
           >
-            {/* Module 3: Manual de barista */}
             <Link
               href="/calibracion"
               data-slot="home-module-card"
@@ -502,9 +493,9 @@ export function HomeHubClient() {
               style={{ animationDelay: "180ms" }}
               className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-6 md:p-7 min-h-[250px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/espresso_extraction.jpg"
+                fill
                 alt="Extracción de espresso doble en taza cerámica"
                 className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
@@ -517,7 +508,6 @@ export function HomeHubClient() {
                 aria-hidden="true"
               />
 
-              {/* Top Editorial Glass Metadata */}
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-espresso/65 backdrop-blur-md border border-on-primary/18 text-on-primary font-mono text-[0.7rem] uppercase tracking-[0.14em]">
                   <span
@@ -531,7 +521,6 @@ export function HomeHubClient() {
                 </span>
               </div>
 
-              {/* Bottom Title & Live Calibration Strip */}
               <div className="relative z-10 w-full flex items-end justify-between gap-4 text-on-primary">
                 <div className="min-w-0">
                   <h2 className="font-headline font-semibold text-[2.3rem] md:text-[2.55rem] leading-[1.05] tracking-[-0.025em]">
@@ -562,7 +551,6 @@ export function HomeHubClient() {
               </div>
             </Link>
 
-            {/* Module 4: Cocina */}
             <Link
               href="/manual/cocina"
               data-slot="home-module-card"
@@ -570,9 +558,9 @@ export function HomeHubClient() {
               style={{ animationDelay: "240ms" }}
               className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-6 md:p-7 min-h-[250px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/avocado_toast.jpg"
+                fill
                 alt="Tostada de masa madre con aguacate, huevos revueltos y tomates cherry asados"
                 className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
@@ -585,7 +573,6 @@ export function HomeHubClient() {
                 aria-hidden="true"
               />
 
-              {/* Top Editorial Glass Metadata */}
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-espresso/65 backdrop-blur-md border border-on-primary/18 text-on-primary font-mono text-[0.7rem] uppercase tracking-[0.14em]">
                   <span
@@ -598,8 +585,7 @@ export function HomeHubClient() {
                   {kitchenChipLabel}
                 </span>
               </div>
-
-              {/* Bottom Title & Category Tags */}
+                  
               <div className="relative z-10 w-full flex items-end justify-between gap-4 text-on-primary">
                 <div className="min-w-0">
                   <h2 className="font-headline font-semibold text-[2.3rem] md:text-[2.55rem] leading-[1.05] tracking-[-0.025em]">

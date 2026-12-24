@@ -1,7 +1,4 @@
-/**
- * Typed design token contract for Silvestre — Manual de Servicio.
- * Bound to CSS custom properties in src/app/globals.css.
- */
+
 export interface StitchTokenMap {
   bg: string;
   surface: string;
