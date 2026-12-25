@@ -64,7 +64,7 @@ export function LoginClient({ mode, nextPath }: LoginClientProps) {
       };
 
       if (!response.ok || !payload.authenticated) {
-        if (response.status === 401) setPin("");
+        if (response.status === 401 || response.status === 429) setPin("");
         setError(payload.error || "No se pudo validar el código. Intentá nuevamente.");
         return;
       }

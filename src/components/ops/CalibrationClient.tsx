@@ -58,7 +58,7 @@ export function CalibrationClient() {
         backLabel="Volver"
       />
 
-      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-6 flex flex-col justify-between gap-5">
+      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-4 flex flex-col justify-between gap-3">
         {error ? (
           <aside
             role="alert"
@@ -76,14 +76,14 @@ export function CalibrationClient() {
         ) : (
           <article
             data-slot="calibration-spec"
-            className="flex-1 flex flex-col justify-between gap-5"
+            className="flex-1 flex flex-col justify-between gap-3"
           >
             <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
               <div>
                 <span className="font-mono text-[0.7rem] uppercase tracking-[0.16em] text-tertiary">
                   Parámetros de barra
                 </span>
-                <h1 className="font-headline font-semibold text-[2rem] md:text-[2.45rem] leading-[1.06] text-on-surface tracking-[-0.025em] mt-0.5">
+                <h1 className="font-headline font-semibold text-[2rem] leading-[1.06] text-on-surface tracking-[-0.025em] mt-0.5">
                   {spec.name}
                 </h1>
                 <p className="font-body text-title-md text-on-surface-variant mt-1">
@@ -99,12 +99,13 @@ export function CalibrationClient() {
               </span>
             </header>
 
-            <div className="grid grid-cols-12 gap-5 md:gap-6 flex-1 items-stretch">
+            <div className="grid grid-cols-12 gap-4 flex-1 items-stretch">
               <div
+                data-slot="calibration-photo"
                 style={{ animationDelay: "60ms" }}
                 className="silvestre-enter silvestre-card-light col-span-12 md:col-span-6 rounded-[18px] border border-outline-variant/90 p-3 flex flex-col"
               >
-                <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[300px] bg-espresso">
+                <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[180px] bg-espresso">
                   <Image
                     src={"/images/espresso_scale.jpg"}
                     fill
@@ -119,8 +120,8 @@ export function CalibrationClient() {
                     className="absolute inset-0 ring-1 ring-inset ring-on-primary/15 rounded-[12px] pointer-events-none"
                     aria-hidden="true"
                   />
-                  <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-espresso/75 backdrop-blur-md border border-on-primary/18 text-on-primary font-mono text-[0.72rem] truncate">
+                  <div data-slot="calibration-photo-caption" className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                    <span data-slot="calibration-origin-badge" className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-espresso/75 backdrop-blur-md border border-on-primary/18 text-on-primary font-mono text-[0.72rem] truncate">
                       <span
                         className="w-1.5 h-1.5 rounded-full bg-caramel shrink-0"
                         aria-hidden="true"
@@ -134,11 +135,11 @@ export function CalibrationClient() {
                 </div>
               </div>
 
-              <div className="col-span-12 md:col-span-6 flex flex-col gap-4">
+              <div data-slot="calibration-values" className="col-span-12 md:col-span-6 flex flex-col gap-3">
                 <section
                   aria-label="Métricas de extracción"
                   data-slot="calibration-metrics"
-                  className="grid grid-cols-2 gap-4 flex-1"
+                  className="grid grid-cols-2 gap-3 flex-1"
                 >
                   {spec.metrics.map((metric, idx) => {
                     const isHero = idx === 0;
@@ -149,8 +150,8 @@ export function CalibrationClient() {
                         style={{ animationDelay: `${100 + idx * 45}ms` }}
                         className={
                           isHero
-                            ? "silvestre-enter silvestre-card-espresso rounded-[18px] border border-roast/90 ring-1 ring-inset ring-on-primary/[0.06] text-on-primary p-6 flex flex-col justify-between"
-                            : "silvestre-enter silvestre-card-light rounded-[18px] border border-outline-variant/90 text-on-surface p-6 flex flex-col justify-between"
+                            ? "silvestre-enter silvestre-card-espresso rounded-[18px] border border-roast/90 ring-1 ring-inset ring-on-primary/[0.06] text-on-primary p-3 flex flex-col justify-between"
+                            : "silvestre-enter silvestre-card-light rounded-[18px] border border-outline-variant/90 text-on-surface p-3 flex flex-col justify-between"
                         }
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -174,9 +175,9 @@ export function CalibrationClient() {
                             />
                           )}
                         </div>
-                        <div className="mt-4">
+                        <div className="mt-1">
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-headline font-semibold text-[2.65rem] leading-none tracking-[-0.03em] tabular-nums">
+                            <span className="font-headline font-semibold text-[2.3rem] leading-none tracking-[-0.03em] tabular-nums">
                               {metric.target}
                             </span>
                             <span
@@ -191,7 +192,7 @@ export function CalibrationClient() {
                           </div>
                           {metric.tolerance ? (
                             <span
-                              className={`inline-block mt-2.5 px-2.5 py-0.5 rounded-full font-mono text-[0.68rem] tabular-nums ${
+                              className={`inline-block mt-1.5 px-2.5 py-0.5 rounded-full font-mono text-[0.68rem] tabular-nums ${
                                 isHero
                                   ? "bg-on-primary/[0.09] text-on-primary/80 border border-on-primary/12"
                                   : "bg-surface-container/85 text-on-surface-variant border border-outline-variant/70"
@@ -209,7 +210,7 @@ export function CalibrationClient() {
                 <div
                   data-slot="calibration-ratio"
                   style={{ animationDelay: "280ms" }}
-                  className="silvestre-enter silvestre-card-light rounded-[16px] border border-outline-variant/90 px-6 py-4 flex items-center justify-between gap-4"
+                  className="silvestre-enter silvestre-card-light rounded-[16px] border border-outline-variant/90 px-4 py-2.5 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -236,16 +237,16 @@ export function CalibrationClient() {
               <ol
                 className={`grid grid-cols-1 sm:grid-cols-2 ${
                   spec.workflowSteps.length >= 5
-                    ? "lg:grid-cols-5"
-                    : "lg:grid-cols-4"
+                    ? "md:grid-cols-5"
+                    : "md:grid-cols-4"
                 } divide-y sm:divide-y-0 sm:divide-x divide-outline-variant/80`}
               >
                 {spec.workflowSteps.map((step, index) => (
                   <li
                     key={`cal-step-${index}`}
-                    className="px-4 py-4 flex items-start gap-3 transition-colors hover:bg-surface-container/35"
+                    className="px-3 py-2.5 flex flex-col gap-1.5 transition-colors hover:bg-surface-container/35"
                   >
-                    <span className="px-2 py-0.5 rounded-full bg-espresso text-caramel font-mono text-[0.68rem] tabular-nums shrink-0 mt-0.5">
+                    <span className="px-2 py-0.5 rounded-full bg-espresso text-caramel font-mono text-[0.68rem] tabular-nums shrink-0 self-start">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="font-body text-[0.86rem] text-on-surface leading-snug">

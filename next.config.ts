@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import path from "path";
 
 const nextConfig: NextConfig = {
@@ -11,6 +12,10 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/:path(images|icons)/:asset*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
       },
       {
         source: "/sw.js",
@@ -30,4 +35,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD && process.env.NEXT_PUBLIC_DATA_PROVIDER !== "supabase") {
+    throw new Error("NEXT_PUBLIC_DATA_PROVIDER=supabase is required for production builds.");
+  }
+  return nextConfig;
+}

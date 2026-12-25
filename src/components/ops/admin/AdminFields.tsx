@@ -7,9 +7,9 @@ export const primaryButton =
 export const secondaryButton =
   "min-h-12 rounded-full border border-outline bg-surface-low px-5 font-body text-label-lg hover:bg-surface-container";
 export const panelClass =
-  "silvestre-card-light rounded-lg border border-outline-variant p-5 md:p-6";
+  "silvestre-card-light rounded-lg border border-outline-variant p-4";
 export const rowClass =
-  "flex min-h-16 w-full items-center gap-4 px-4 py-3 text-left hover:bg-surface-container focus-visible:outline-tertiary";
+  "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-container focus-visible:outline-tertiary";
 
 export type SaveChange = (
   operation: () => Promise<unknown>,

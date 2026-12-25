@@ -1,50 +1,61 @@
-import { useEffect, useState } from "react";
-import { getLocalDateKey } from "@/lib/shift-reset";
+import { useEffect, useMemo, useState } from "react";
+import { CAFE_TIME_ZONE, getCafeDateKey, getCafeMonthRange } from "@/lib/shift-reset";
 import { getOpsRepository } from "@/lib/repositories";
 import { Field, inputClass, secondaryButton } from "./AdminFields";
+import { HISTORY_PAGE_SIZE } from "@/lib/repositories/ops-validation";
 import { areas, describe } from "./history";
 
 const dateLabel = new Intl.DateTimeFormat("es-ES", {
+  timeZone: CAFE_TIME_ZONE,
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
 });
 const timeLabel = new Intl.DateTimeFormat("es-ES", {
+  timeZone: CAFE_TIME_ZONE,
   hour: "2-digit",
   minute: "2-digit",
 });
 type Row = ReturnType<typeof describe>;
 
 export function HistorySection() {
-  const [month, setMonth] = useState(() => getLocalDateKey().slice(0, 7));
+  const [month, setMonth] = useState(() => getCafeDateKey().slice(0, 7));
   const [area, setArea] = useState("");
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [limit, setLimit] = useState(40);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [pageLoading, setPageLoading] = useState(false);
+  const range = useMemo(() => {
+    const dates = getCafeMonthRange(month);
+    // Freeze the upper boundary for this browsing session so new activity does not shift pages.
+    const now = new Date().toISOString();
+    return { start: dates.start, end: now > dates.start && now < dates.end ? now : dates.end };
+  }, [month, refresh]);
   useEffect(() => {
     let active = true;
-    const start = new Date(month + "-01T00:00:00");
-    const end = new Date(start);
-    end.setMonth(start.getMonth() + 1);
-    setRows(null);
+    if (offset === 0) setRows(null);
     setError("");
+    setPageLoading(true);
     getOpsRepository()
-      .listHistory(start.toISOString(), end.toISOString())
+      .listHistory(range.start, range.end, offset)
       .then((entries) => {
-        if (active)
-          setRows(entries.map(describe).filter((row) => row.fields.length));
+        if (active) {
+          const page = entries.map(describe).filter((row) => row.fields.length);
+          setRows(previous => offset === 0 ? page : [...(previous ?? []), ...page]);
+          setHasMore(entries.length === HISTORY_PAGE_SIZE);
+        }
       })
       .catch(() => {
-        if (active)
-          setError("No se pudo cargar el historial. Vuelve a intentarlo.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [month, refresh]);
+        if (active) setError("No se pudo cargar el historial. Vuelve a intentarlo.");
+      })
+      .finally(() => { if (active) setPageLoading(false); });
+    return () => { active = false; };
+  }, [range, offset]);
   const search = query.trim().toLocaleLowerCase("es");
   const matches =
     rows?.filter(
@@ -75,7 +86,9 @@ export function HistorySection() {
             className={inputClass}
             value={month}
             onChange={(event) => {
-              if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
+              if (/^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && !event.target.value.startsWith("0000")) {
+                setOffset(0);
+                setHasMore(false);
                 setMonth(event.target.value);
                 setLimit(40);
               }
@@ -105,7 +118,7 @@ export function HistorySection() {
         </Field>
         <button
           className={secondaryButton}
-          onClick={() => setRefresh((value) => value + 1)}
+          onClick={() => { setOffset(0); setHasMore(false); setRefresh((value) => value + 1); }}
         >
           Actualizar
         </button>
@@ -177,12 +190,19 @@ export function HistorySection() {
           </div>
         </section>
       ))}
+      {hasMore && (area || query) && <p className="text-body-md">Los filtros se aplican a la actividad cargada.</p>}
       {matches.length > limit && (
         <button
           className={secondaryButton}
           onClick={() => setLimit(limit + 40)}
         >
           Ver más actividad
+        </button>
+      )}
+      {hasMore && (
+        <button className={secondaryButton} type="button" disabled={pageLoading || Boolean(error)}
+          onClick={() => { setLimit(value => value + HISTORY_PAGE_SIZE); setOffset(value => value + HISTORY_PAGE_SIZE); }}>
+          {pageLoading ? "Cargando…" : "Cargar más actividad"}
         </button>
       )}
     </section>

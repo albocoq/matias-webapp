@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import { ArrowForwardIcon } from "@/components/stitch/Icons";
 import { KITCHEN_CATEGORIES } from "@/lib/ops-catalog";
 import { getOpsRepository } from "@/lib/repositories";
@@ -30,6 +30,7 @@ export function RecipeSection({
   saveChange: SaveChange;
 }) {
   const [editor, setEditor] = useState<RecipeOrPrep | "new" | null>(null);
+  const creationId = useRef<string | undefined>(undefined);
   const [category, setCategory] = useState<RecipeCategory | "all">("all");
   const sectionCategories = categories.filter(
     (group) => (group.id === "barra") === (station === "barra"),
@@ -46,6 +47,8 @@ export function RecipeSection({
       () =>
         repo.saveRecipe({
           id: recipe?.id,
+          expectedUpdatedAt: recipe?.updatedAt,
+          creationId: recipe ? undefined : creationId.current,
           slug: formText(data, "slug"),
           title,
           category: nextCategory,
@@ -88,7 +91,7 @@ export function RecipeSection({
   async function remove() {
     if (recipe && window.confirm(`¿Eliminar la ficha «${recipe.title}»?`)) {
       if (
-        await saveChange(() => repo.deleteRecipe(recipe.id), "Ficha eliminada.")
+        await saveChange(() => repo.deleteRecipe(recipe.id, recipe.updatedAt), "Ficha eliminada.")
       )
         setEditor(null);
     }
@@ -225,8 +228,8 @@ export function RecipeSection({
   }
 
   return (
-    <section className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-end gap-3">
+    <section className="grid gap-4 md:grid-cols-2 md:items-start">
+      <div className="flex flex-wrap items-end justify-end gap-3 md:col-span-2">
         {station === "cocina" && (
           <div className="mr-auto">
             <Field label="Categoría">
@@ -250,7 +253,7 @@ export function RecipeSection({
         <button
           type="button"
           className={primaryButton}
-          onClick={() => setEditor("new")}
+          onClick={() => { creationId.current = crypto.randomUUID?.(); setEditor("new"); }}
         >
           Nueva ficha
         </button>
@@ -264,7 +267,7 @@ export function RecipeSection({
           return (
             <section
               key={group.id}
-              className="silvestre-card-light overflow-hidden rounded-lg border border-outline-variant"
+              className={`silvestre-card-light overflow-hidden rounded-lg border border-outline-variant ${station === "barra" || category !== "all" ? "md:col-span-2" : ""}`}
             >
               <h2 className="border-b border-outline-variant bg-surface-container px-5 py-3 font-headline text-headline-md">
                 {group.label}

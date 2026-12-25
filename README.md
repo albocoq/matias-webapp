@@ -1,8 +1,8 @@
-# Mati Café Ops PWA (V1 Foundation)
+# Silvestre Café Ops PWA (V1)
 
 Tablet-first café operations PWA built with Next.js (App Router), TypeScript, and Tailwind CSS for two Android tablets in landscape mode.
 
-> **Status:** Structural V1 foundation only — intentionally unstyled and ready for Stitch MCP design tokens/components (`src/components/stitch/`).
+The application includes shared opening and closing checklists, kitchen and barista manuals, recipes, espresso calibration, team management, administration and PIN-based access. Supabase provides shared operational data and synchronized checklist progress across both tablets. The PWA supports installation and offline recovery.
 
 ## Routes
 
@@ -17,9 +17,13 @@ Tablet-first café operations PWA built with Next.js (App Router), TypeScript, a
 
 ```bash
 pnpm install
-cp .env.example .env.local # optional; defaults work locally
+cp .env.example .env.local # configure your own development PINs and secret
 pnpm dev
 ```
+
+Use Node.js 22.22.3 and pnpm 9.15.0 (see .nvmrc and package.json).
+The supported production build is `pnpm build` (Turbopack). If the hosting build environment restricts its worker processes, use `pnpm build:webpack`. Both were verified with the pinned runtime.
+Production builds require `NEXT_PUBLIC_DATA_PROVIDER=supabase`.
 
 Verification commands:
 
@@ -34,21 +38,38 @@ pnpm start
 
 Configure these environment variables in `.env.local` (or in your hosting platform before deploying):
 
-- `STAFF_ACCESS_PIN` — shared PIN to unlock the main PWA (`/`, `/checklist/*`, `/manual/*`, `/recetas/*`, `/calibracion`) on the café's tablets.
-- `ADMIN_ACCESS_PIN` — separate PIN to unlock `/admin` (and `/api/admin/*` routes).
+- `STAFF_ACCESS_PIN` — random numeric PIN (6–12 digits in production) to unlock the main PWA (`/`, `/checklist/*`, `/manual/*`, `/recetas/*`, `/calibracion`) on the café's tablets.
+- `ADMIN_ACCESS_PIN` — distinct random numeric PIN (8–12 digits in production) to unlock `/admin` (and `/api/admin/*` routes).
 - `AUTH_COOKIE_SECRET` — long random secret used to sign/verify the `HttpOnly`, `SameSite=Lax`, `Secure` (in production) session cookies. Generate one with:
 
 ```bash
 openssl rand -hex 32
 ```
 
-All three variables are required; authentication fails closed if any are missing.
+Production requires a 64-character hexadecimal signing secret generated from 32 random bytes, both distinct PINs, Supabase credentials, and the settings below. The owner must configure credentials manually.
+
+- `APP_ORIGIN` — exact public HTTPS origin, e.g. `https://cafe.example`, with no path.
+- `TRUSTED_CLIENT_IP_HEADER` — name of a single-IP header that the trusted hosting ingress **overwrites** from the actual connection source on every request. Block direct access to the application server and verify that visitors cannot supply or override that header. Do not select an arbitrary client-controlled forwarding header. The appropriate name depends on the hosting platform.
+
+Runtime requests fail closed when production configuration is incomplete. For development on a LAN or behind a proxy, set APP_ORIGIN to the actual browser origin (HTTP is allowed in development).
+
+Each source and PIN role permits five failed attempts in a 15-minute window.
+The fifth failure blocks that source and role for 15 minutes (HTTP 429 with
+`Retry-After`). Other sources and existing sessions continue to work. Sources
+are derived from trusted client IPs, grouping IPv6 addresses by /64. Tablets
+sharing an internet connection can share a limit. The database counter is
+atomic across server instances. Production has no local limiter fallback.
+Local development uses an in-memory counter when the local provider is selected.
+Apply both PIN migrations before switching to this release. The source limiter
+migration revokes execution of the old role-wide RPC, so coordinate migration
+and application deployment together. Periodically review expired source-counter
+rows and hosting-level abuse controls.
 
 **Unlocking the 2 Android tablets:**
 1. Open the deployed HTTPS URL (or install the PWA) on each tablet in landscape mode.
 2. You will be redirected to `/login` (*"Ingresá el código del local"*).
 3. Enter `STAFF_ACCESS_PIN` once per tablet using the numeric keypad. The signed session cookie lasts **180 days**, so staff will not need to re-enter it daily.
-4. When a manager taps **Admin** (or visits `/admin`), they enter `ADMIN_ACCESS_PIN` on `/login?mode=admin`. Tap **Bloquear PIN** in `/admin` when finished to clear only the admin session cookie (or `POST /api/auth/logout` with `{ "scope": "all" | "staff" | "admin" }`). To revoke access on all tablets immediately, rotate `AUTH_COOKIE_SECRET`.
+4. When a manager taps **Admin** (or visits `/admin`), they enter `ADMIN_ACCESS_PIN` on `/login?mode=admin`. The administrator session expires after **30 minutes**. Tap **Bloquear PIN** in `/admin` when finished to clear only the admin session cookie (or `POST /api/auth/logout` with `{ "scope": "all" | "staff" | "admin" }`). For emergency revocation, rotate `AUTH_COOKIE_SECRET` on every server instance and restart/redeploy all instances. Both roles must then sign in again. Logout clears the local cookie; previously copied tokens remain usable until expiry or secret rotation.
 
 ## Supabase setup
 
@@ -64,18 +85,17 @@ catalog, staff and daily resets.
    NEXT_PUBLIC_DATA_PROVIDER=supabase
    SUPABASE_URL=https://YOUR_PROJECT.supabase.co
    SUPABASE_SECRET_KEY=sb_secret_...
-   CAFE_TIME_ZONE=Europe/Madrid
    ```
 
    The existing `NEXT_PUBLIC_SUPABASE_URL` is also accepted. Use a secret key
    from Project Settings → API Keys. Keep it server-only and retain the PIN variables.
 3. Restart the dev server or rebuild the production deployment. Both tablets
    must use the same deployment. The service date is calculated on the server
-   using `CAFE_TIME_ZONE`.
+   using the fixed Europe/Madrid timezone.
 4. Sign in as admin and add staff names under Equipo. The seed contains no team
    members. Existing tablet-local edits are not automatically imported.
 
-Local mode remains available using `NEXT_PUBLIC_DATA_PROVIDER=local`.
+Local development mode remains available using `NEXT_PUBLIC_DATA_PROVIDER=local`.
 Supabase mode requires network access. Visible staff screens refresh every five
 seconds and on focus or reconnection. The checklist reads tasks, staff and
 progress in one transaction. Edits to different stations can succeed independently.
@@ -83,15 +103,72 @@ If two tablets edit the same station from the same revision, the second write
 is rejected and the checklist reloads with a message prompting the user to retry.
 Manual resets and catalog changes invalidate stale station revisions. At midnight
 in the café time zone, each shift opens a fresh run and old-day writes are rejected.
-Concurrent administration edits are serialized; edits to the same catalog record
-use the last committed version. The calibration administration form keeps its
-draft until saved or reopened.
+Concurrent administration edits are serialized. Existing task edits/deletes compare
+the original task document; existing recipe edits/deletes and calibration edits
+compare their original update timestamp. A conflict requires reopening the editor
+with current data. New tasks and recipes have separate creation IDs, so a retry
+of a successful creation whose response was lost cannot create a duplicate while
+that record exists. Catalog identifiers must be canonical ASCII tokens (letters, digits,
+hyphens, underscores, periods and colons, beginning with a letter or digit and
+limited to 128 characters). Creation inserts a new row; updates require the existing
+identifier and conflict metadata. Existing catalog identifiers are checked by the
+corrective migration without rewriting them.
+
+### Operational integrity rules
+
+- A station can be finalized only with an active employee, at least one task,
+  and every required task checked. Its employee and marks become read-only.
+  Use **Reabrir checklist** (with confirmation) as a separate step before changes.
+- Renaming or deleting an employee preserves completed station and history names.
+  An unfinished or reopened station with an inactive employee must select a
+  current employee before finalization.
+- Changing a currently required task's title or notes, or making a formerly
+  optional task required, clears its check and reopens its affected station.
+  Reordering alone preserves completion. Deleting a task or relaxing its
+  requirement can preserve finalization if the remaining requirements are satisfied.
+  Moving a task removes its old mark; new mandatory tasks require completion.
+- The other station's progress is preserved. Before editing a catalog for a new
+  service day, an older affected run is archived with its original task titles.
+  History entries remain immutable through these operations.
+- Operational clocks, service dates and history months use Europe/Madrid,
+  including summer and winter offsets.
+- API request bodies are limited to 128 KiB for operations and 1 KiB for PIN
+  and logout requests. PINs are 4–12 numeric digits at the request boundary,
+  with the stricter production credential requirements above. Catalog fields
+  have bounded lengths and recipe slugs must be safe single URL segments.
+
+### History
+
+History is loaded in pages of 200 records, with a maximum 32-day interval.
+The month view freezes the upper timestamp when opened or refreshed, and
+filters apply to the currently loaded pages. Load more activity to search older
+records. Proposed retention policy: retain 12 months online; review with the owner
+periodically, export any needed historical records, and remove older records
+only with explicit owner approval. No automatic deletion is configured.
+
+Apply the operational integrity migration together with its matching application
+release. Older admin clients lack the new conflict metadata and their catalog edits will
+be rejected. Reload both tablets after deployment.
 
 Validate these scenarios on a disposable migrated PostgreSQL database with
 `psql -v ON_ERROR_STOP=1 -f supabase/tests/tablet_sync.sql`. The assertions
 simulate two tablets reading the same revision, check independent writes and
 conflicts, finalization, catalog changes, manual reset and date rollover. They
-roll back the fixtures.
+roll back the fixtures. The `supabase/tests/operational_integrity.sql` suite covers
+reopening, employee and task changes, stale CRUD, history preservation and paging. The `supabase/tests/catalog_identifier_integrity.sql`
+suite checks malformed identifiers, insert-only creation, stale updates and preservation
+of finalized tasks. For two simultaneous PostgreSQL connections, use
+`bash supabase/tests/concurrent_creation.sh` against an already migrated disposable
+database named `silvestre_test` (or `silvestre_test_*`) with `PGHOST` set to its local
+Unix socket directory. This concurrency test commits fixtures, so use a disposable
+database only.
+
+The corrective migration `20261226000100_catalog_identifier_integrity.sql` follows
+`20261225000500_operational_integrity.sql`. It validates existing identifiers,
+adds database constraints, preserves create/update separation in the database
+functions and fixes their helper search paths. It makes no historical data rewrites.
+If an older import has noncanonical identifiers, review them before applying the
+migration. The migration rejects such records instead of silently normalizing IDs.
 
 ## Installing on Android Tablets (Landscape)
 
@@ -103,7 +180,7 @@ roll back the fixtures.
 
 ## Service Worker Scope
 
-`public/sw.js` provides lightweight shell caching only (static assets + a public offline recovery screen). Authenticated pages and API responses always require the network. The current screen can show its last loaded data, with connection errors and automatic refresh on reconnection. There is no offline mutation sync queue in V1.
+`public/sw.js` caches the public offline recovery screen only. It deletes obsolete Silvestre caches on activation. Static files use standard HTTP caching, with unversioned images and icons revalidated. Authenticated pages and API responses always require the network. The current screen can show its last loaded data, with connection errors and automatic refresh on reconnection. There is no offline mutation sync queue in V1.
 
 Tablet acceptance checks: install on each device, open in landscape, enter the staff PIN, close and reopen from the launcher, and confirm the same-day checklist progress is restored. In airplane mode, verify the connection warning and the offline recovery screen on reload. Reconnect and verify progress is restored. Check that the admin lock clears admin access while preserving staff access.
 # matias-webapp

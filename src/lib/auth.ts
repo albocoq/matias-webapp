@@ -5,6 +5,12 @@ export const ADMIN_SESSION_COOKIE = "silvestre_admin";
 
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 
+export const ADMIN_SESSION_MAX_AGE_SECONDS = 30 * 60;
+
+export function sessionMaxAge(role: AuthRole) {
+  return role === "admin" ? ADMIN_SESSION_MAX_AGE_SECONDS : SESSION_MAX_AGE_SECONDS;
+}
+
 const encoder = new TextEncoder();
 
 export function getCookieName(role: AuthRole): string {
@@ -28,16 +34,25 @@ function getExpectedPin(role: AuthRole): string | null {
     role === "admin"
       ? process.env.ADMIN_ACCESS_PIN
       : process.env.STAFF_ACCESS_PIN;
-  return value && value.length > 0 ? value : null;
+  if (!value || !/^[0-9]{4,12}$/.test(value)) return null;
+  if (process.env.NODE_ENV === "production" && value.length < (role === "admin" ? 8 : 6)) return null;
+  const other = role === "admin" ? process.env.STAFF_ACCESS_PIN : process.env.ADMIN_ACCESS_PIN;
+  return value !== other ? value : null;
 }
 
 function getCookieSecret(): string | null {
   const secret = process.env.AUTH_COOKIE_SECRET;
-  return secret && secret.length > 0 ? secret : null;
+  if (!secret) return null;
+  // Production expects 32 random bytes encoded as hexadecimal.
+  if (process.env.NODE_ENV === "production" &&
+      (!/^[a-fA-F0-9]{64}$/.test(secret) || new Set(secret.toLowerCase()).size < 8)) return null;
+  return secret;
 }
 
 export function isAuthConfigured(role: AuthRole): boolean {
-  return getExpectedPin(role) !== null && getCookieSecret() !== null;
+  return getExpectedPin(role) !== null && getCookieSecret() !== null &&
+    (process.env.NODE_ENV !== "production" ||
+      (getExpectedPin("staff") !== null && getExpectedPin("admin") !== null));
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -97,10 +112,10 @@ export async function verifyPin(
 ): Promise<boolean> {
   const secret = getCookieSecret();
   const expectedPin = getExpectedPin(role);
-  if (!secret || !expectedPin) return false;
+  if (!secret || !expectedPin || !isAuthConfigured(role)) return false;
 
   const trimmed = input.trim();
-  if (!trimmed) return false;
+  if (!/^[0-9]{4,12}$/.test(trimmed)) return false;
 
   const [inputDigest, expectedDigest] = await Promise.all([
     hmacSha256(secret, `pin:${role}:${trimmed}`),
@@ -114,11 +129,11 @@ export async function createSessionToken(
   nowMs: number = Date.now(),
 ): Promise<string> {
   const secret = getCookieSecret();
-  if (!secret) {
+  if (!secret || !isAuthConfigured(role)) {
     throw new Error("AUTH_COOKIE_SECRET is not configured");
   }
-  const exp = Math.floor(nowMs / 1000) + SESSION_MAX_AGE_SECONDS;
-  const payload = `${role}.${exp}`;
+  const exp = Math.floor(nowMs / 1000) + sessionMaxAge(role);
+  const payload = `${role === "admin" ? "admin-v2" : role}.${exp}`;
   const sigBytes = await hmacSha256(secret, payload);
   return `${payload}.${bytesToBase64Url(sigBytes)}`;
 }
@@ -129,18 +144,18 @@ export async function verifySessionToken(
   nowMs: number = Date.now(),
 ): Promise<boolean> {
   const secret = getCookieSecret();
-  if (!secret || !token) return false;
+  if (!secret || !token || !isAuthConfigured(role)) return false;
 
   const parts = token.split(".");
   if (parts.length !== 3) return false;
 
   const [tokenRole, expStr, sigStr] = parts;
-  if (tokenRole !== role || !expStr || !sigStr) return false;
+  if (tokenRole !== (role === "admin" ? "admin-v2" : role) || !expStr || !sigStr) return false;
   if (!/^\d+$/.test(expStr)) return false;
 
   const exp = Number(expStr);
   const nowSec = Math.floor(nowMs / 1000);
-  if (!Number.isSafeInteger(exp) || exp <= nowSec) return false;
+  if (!Number.isSafeInteger(exp) || exp <= nowSec || exp > nowSec + sessionMaxAge(role)) return false;
 
   const providedSig = base64UrlToBytes(sigStr);
   if (!providedSig) return false;
@@ -155,12 +170,9 @@ export function sanitizeNextPath(
 ): string {
   if (!next || typeof next !== "string") return fallback;
   const trimmed = next.trim();
-  if (
-    !trimmed.startsWith("/") ||
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("/\\")
-  ) {
-    return fallback;
-  }
-  return trimmed;
+  if (!trimmed.startsWith("/") || /[\\\u0000-\u0020\u007f]/.test(trimmed) || trimmed.startsWith("//")) return fallback;
+  const base = "https://silvestre.invalid";
+  const parsed = new URL(trimmed, base);
+  if (parsed.origin !== base || parsed.pathname.startsWith("//")) return fallback;
+  return parsed.pathname + parsed.search + parsed.hash;
 }

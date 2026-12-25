@@ -11,11 +11,13 @@ import {
   SunIcon,
 } from "@/components/stitch/Icons";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
-import { SHIFT_LABELS, STATIONS } from "@/data/seed";
+import { SHIFT_LABELS, STATIONS } from "@/lib/ops-catalog";
 import { getOpsRepository } from "@/lib/repositories";
 import { refreshOps } from "@/lib/repositories/refresh";
 import {
   finalizeStationChecklist,
+  reopenStationChecklist,
+  CAFE_TIME_ZONE,
   getStationCompletionSummary,
   setStationResponsibleName,
   toggleChecklistItem,
@@ -133,7 +135,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
   };
 
   const handleFinalize = () => {
-    if (!run || !summary?.canFinalize) return;
+    if (!run || !summary?.canFinalize || !staffNames.includes(run.stations[station].responsibleName)) return;
     void persistRun(finalizeStationChecklist(run, station));
   };
 
@@ -143,7 +145,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
       : 0;
 
   const isApertura = shift === "apertura";
-  const hasResponsible = Boolean(stationState?.responsibleName.trim());
+  const hasResponsible = Boolean(stationState && staffNames.includes(stationState.responsibleName));
   const missingRequired = summary
     ? Math.max(0, summary.requiredTotal - summary.requiredCompleted)
     : 0;
@@ -167,7 +169,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
         }
       />
 
-      <section className="relative z-10 bg-surface-low/80 backdrop-blur-md px-6 md:px-8 py-4 border-b border-outline-variant/85 shadow-[0_6px_20px_-16px_rgba(26,24,22,0.25)]">
+      <section className="relative z-10 bg-surface-low/80 backdrop-blur-md px-6 md:px-8 py-2 border-b border-outline-variant/85 shadow-[0_6px_20px_-16px_rgba(26,24,22,0.25)]">
         <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <span
@@ -189,7 +191,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                   {isApertura ? "01 · Turno mañana" : "02 · Turno tarde"}
                 </span>
               </div>
-              <h1 className="font-headline font-semibold text-[1.95rem] leading-[1.1] text-on-surface tracking-[-0.02em]">
+              <h1 className="font-headline font-semibold text-[1.65rem] leading-[1.1] text-on-surface tracking-[-0.02em]">
                 Checklist de {SHIFT_LABELS[shift].toLowerCase()}
               </h1>
               <p
@@ -233,7 +235,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
         </div>
       </section>
 
-      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-5 flex flex-col justify-between gap-4">
+      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-3 flex flex-col justify-between gap-3">
         {resetNotice ? (
           <aside
             role="status"
@@ -323,7 +325,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               <select
                 id="responsible-name"
                 value={stationState?.responsibleName ?? ""}
-                disabled={isSaving || Boolean(error) || !stationState || staffNames.length === 0}
+                disabled={isSaving || Boolean(error) || !stationState || Boolean(stationState.finalizedAt) || staffNames.length === 0}
                 onChange={(event) => handleResponsibleChange(event.target.value)}
                 className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-full border border-outline bg-surface-low text-on-surface font-body text-body-lg shadow-[0_4px_14px_-12px_rgba(26,24,22,0.2)] transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-tertiary/25 disabled:opacity-60"
               >
@@ -381,7 +383,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                 <span className="px-3 py-1 rounded-full bg-surface-low/80 border border-secondary/20 font-mono text-[0.72rem] tabular-nums">
                   {new Date(stationState.finalizedAt).toLocaleTimeString(
                     "es-ES",
-                    { hour: "2-digit", minute: "2-digit" },
+                    { hour: "2-digit", minute: "2-digit", timeZone: CAFE_TIME_ZONE },
                   )}
                 </span>
               </div>
@@ -391,14 +393,14 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               aria-label="Lista de tareas"
               data-slot="checklist-items"
               style={{ animationDelay: "70ms" }}
-              className="silvestre-enter silvestre-card-light flex-1 rounded-[18px] border border-outline-variant/90 p-5 md:p-6 flex flex-col justify-center"
+              className="silvestre-enter silvestre-card-light flex-1 rounded-[18px] border border-outline-variant/90 p-3 flex flex-col justify-center"
             >
               {stationItems.length === 0 ? (
                 <p className="text-center font-body text-body-lg text-on-surface-variant py-10">
                   No hay tareas configuradas para esta estación.
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {stationItems.map((item, idx) => {
                     const checked = checkedSet.has(item.id);
                     const num = String(idx + 1).padStart(2, "0");
@@ -410,11 +412,11 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                       >
                         <button
                           type="button"
-                          disabled={isSaving || Boolean(error)}
+                          disabled={isSaving || Boolean(error) || Boolean(stationState.finalizedAt)}
                           role="checkbox"
                           aria-checked={checked}
                           onClick={() => handleToggleItem(item.id)}
-                          className={`group w-full h-full min-h-[68px] py-3.5 px-4 flex items-start gap-3.5 border rounded-[14px] text-left transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.99] ${
+                          className={`group w-full h-full min-h-[56px] py-2 px-3 flex items-start gap-2.5 border rounded-[14px] text-left transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.99] ${
                             checked
                               ? "bg-secondary-container/50 border-secondary/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]"
                               : "bg-surface/75 border-outline-variant/85 shadow-[0_2px_8px_-6px_rgba(26,24,22,0.18)] hover:border-tertiary/55 hover:bg-surface-low hover:-translate-y-px"
@@ -473,14 +475,14 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               )}
             </section>
               
-            <footer data-slot="checklist-actions" className="pt-0.5">
+            <footer data-slot="checklist-actions" className="flex flex-col md:flex-row md:items-center gap-2">
               <button
                 type="button"
                 disabled={
-                  isSaving || Boolean(error) || !summary.canFinalize || Boolean(stationState.finalizedAt)
+                  isSaving || Boolean(error) || !summary.canFinalize || !hasResponsible || Boolean(stationState.finalizedAt)
                 }
                 onClick={handleFinalize}
-                className={`w-full inline-flex items-center justify-center gap-3 min-h-[58px] px-6 py-3 rounded-full font-headline font-semibold text-[1.28rem] tracking-[-0.01em] transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99] disabled:cursor-not-allowed ${
+                className={`w-full md:flex-1 inline-flex items-center justify-center gap-3 min-h-[48px] px-6 py-2 rounded-full font-headline font-semibold text-[1.28rem] tracking-[-0.01em] transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99] disabled:cursor-not-allowed ${
                   stationState.finalizedAt
                     ? "bg-success text-on-success shadow-[0_8px_22px_-10px_rgba(75,93,54,0.65)]"
                     : summary.canFinalize
@@ -496,8 +498,15 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                 </span>
               </button>
 
-              {!stationState.finalizedAt && !summary.canFinalize ? (
-                <div className="flex flex-wrap items-center justify-center gap-2 mt-2.5">
+              {stationState.finalizedAt && (
+                <button type="button" disabled={isSaving || Boolean(error)}
+                  className="min-h-12 w-full md:flex-1 rounded-full border border-outline text-label-lg"
+                  onClick={() => { if (run && window.confirm("¿Reabrir esta estación?")) void persistRun(reopenStationChecklist(run, station)); }}>
+                  Reabrir checklist
+                </button>
+              )}
+              {!stationState.finalizedAt && (!summary.canFinalize || !hasResponsible) ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 md:max-w-[45%]">
                   {!hasResponsible ? (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-low/90 border border-outline-variant font-body text-[0.78rem] text-on-surface-variant">
                       <span

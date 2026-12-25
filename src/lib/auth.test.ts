@@ -68,6 +68,8 @@ describe("auth helpers", () => {
     assert.equal(await verifySessionToken("admin", staffToken, now), false);
     assert.equal(await verifySessionToken("admin", adminToken, now), true);
     assert.equal(await verifySessionToken("staff", adminToken, now), false);
+    assert.equal(await verifySessionToken("admin", adminToken, now + 30 * 60 * 1000), false);
+    assert.equal(await verifySessionToken("admin", adminToken, now + 29 * 60 * 1000), true);
 
     const afterExpiry = now + (SESSION_MAX_AGE_SECONDS + 1) * 1000;
     assert.equal(
@@ -93,12 +95,31 @@ describe("auth helpers", () => {
     assert.equal(getSessionCookieOptions(0).maxAge, 0);
   });
 
+  it("rejects equal PINs and weak production configuration", () => {
+    const nodeEnv = process.env.NODE_ENV;
+    try {
+      process.env.ADMIN_ACCESS_PIN = process.env.STAFF_ACCESS_PIN;
+      assert.equal(isAuthConfigured("admin"), false);
+      Object.assign(process.env, { NODE_ENV: "production", STAFF_ACCESS_PIN: "123456", ADMIN_ACCESS_PIN: "87654321" });
+      assert.equal(isAuthConfigured("staff"), false);
+      process.env.AUTH_COOKIE_SECRET = "0123456789abcdef".repeat(4);
+      assert.equal(isAuthConfigured("staff"), true);
+      process.env.ADMIN_ACCESS_PIN = "123456";
+      assert.equal(isAuthConfigured("staff"), false);
+    } finally {
+      if (nodeEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+      else Object.assign(process.env, { NODE_ENV: nodeEnv });
+    }
+  });
+
   it("rejects unsafe redirect paths", () => {
     assert.equal(sanitizeNextPath("/checklist/apertura"), "/checklist/apertura");
     assert.equal(sanitizeNextPath("/admin"), "/admin");
     assert.equal(sanitizeNextPath("//evil.example"), "/");
     assert.equal(sanitizeNextPath("/\\evil.example"), "/");
     assert.equal(sanitizeNextPath("https://evil.example"), "/");
+    assert.equal(sanitizeNextPath("/\t/evil.example"), "/");
+    assert.equal(sanitizeNextPath("/a/..//evil.example"), "/");
     assert.equal(sanitizeNextPath(undefined), "/");
   });
 });

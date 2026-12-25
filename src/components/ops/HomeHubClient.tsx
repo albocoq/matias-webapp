@@ -9,8 +9,9 @@ import {
   SunIcon,
 } from "@/components/stitch/Icons";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
-import { KITCHEN_CATEGORIES } from "@/data/seed";
+import { KITCHEN_CATEGORIES } from "@/lib/ops-catalog";
 import { getOpsRepository } from "@/lib/repositories";
+import { CAFE_TIME_ZONE, getCafeHour } from "@/lib/shift-reset";
 import { refreshOps } from "@/lib/repositories/refresh";
 import type {
   ChecklistItem,
@@ -96,6 +97,7 @@ function computeShiftProgress(
 
 function formatEditorialDate(date: Date): string {
   const formatted = new Intl.DateTimeFormat("es-ES", {
+    timeZone: CAFE_TIME_ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -105,6 +107,7 @@ function formatEditorialDate(date: Date): string {
 
 function formatClock(date: Date): string {
   return new Intl.DateTimeFormat("es-ES", {
+    timeZone: CAFE_TIME_ZONE,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -112,14 +115,14 @@ function formatClock(date: Date): string {
 }
 
 function getGreeting(date: Date): string {
-  const hour = date.getHours();
+  const hour = getCafeHour(date);
   if (hour < 13) return "Buenos días";
   if (hour < 20) return "Buenas tardes";
   return "Buenas noches";
 }
 
 function getActiveShift(date: Date): ShiftType {
-  return date.getHours() < 15 ? "apertura" : "cierre";
+  return getCafeHour(date) < 15 ? "apertura" : "cierre";
 }
 
 const KITCHEN_SHORT_LABELS = [
@@ -210,7 +213,7 @@ export function HomeHubClient() {
 
       <main
         data-route="home"
-        className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 pt-5 pb-6 flex flex-col gap-5"
+        className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-4 flex flex-col gap-4"
       >
         {syncError && (
           <p role="alert" className="rounded-md bg-error/10 px-4 py-3 text-error">
@@ -248,17 +251,17 @@ export function HomeHubClient() {
           </div>
         </header>
 
-        <div className="flex-1 grid grid-cols-12 gap-5 md:gap-6 items-stretch min-h-0">
+        <div className="flex-1 grid grid-cols-12 gap-4 items-stretch min-h-0">
           <section
             aria-label="Checklists de turno"
-            className="col-span-12 md:col-span-5 grid grid-rows-2 gap-5 md:gap-6"
+            className="col-span-12 md:col-span-5 grid grid-rows-[repeat(2,minmax(min-content,1fr))] gap-4"
           >
             <Link
               href="/checklist/apertura"
               data-slot="home-module-card"
               data-module-id="apertura"
               style={{ animationDelay: "60ms" }}
-              className="silvestre-enter silvestre-card-light group relative rounded-[18px] border border-outline-variant/90 p-6 flex flex-col justify-between overflow-hidden transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-tertiary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
+              className="silvestre-enter silvestre-card-light group relative rounded-[18px] border border-outline-variant/90 p-4 lg:p-5 flex flex-col justify-between overflow-hidden transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-tertiary/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
               <span
                 aria-hidden="true"
@@ -297,8 +300,8 @@ export function HomeHubClient() {
                 </span>
               </div>
 
-              <div className="relative my-3">
-                <h2 className="font-headline font-semibold text-[2.45rem] leading-[1.06] tracking-[-0.025em] text-on-surface">
+              <div className="relative my-2">
+                <h2 className="font-headline font-semibold text-[2.15rem] leading-[1.06] tracking-[-0.025em] text-on-surface">
                   Apertura
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant mt-1.5 line-clamp-1">
@@ -310,7 +313,7 @@ export function HomeHubClient() {
                 </p>
               </div>
 
-              <div className="relative pt-3.5 border-t border-outline-variant/70 flex flex-col gap-2.5">
+              <div className="relative pt-2.5 border-t border-outline-variant/70 flex flex-col gap-2.5">
                 <div className="w-full h-1.5 rounded-full bg-surface-high/90 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-tertiary to-caramel transition-all duration-500 ease-out"
@@ -374,7 +377,7 @@ export function HomeHubClient() {
               data-slot="home-module-card"
               data-module-id="cierre"
               style={{ animationDelay: "120ms" }}
-              className="silvestre-enter silvestre-card-espresso group relative rounded-[18px] border border-roast/90 ring-1 ring-inset ring-on-primary/[0.06] text-on-primary p-6 flex flex-col justify-between overflow-hidden transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-caramel/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel active:translate-y-0 active:scale-[0.99]"
+              className="silvestre-enter silvestre-card-espresso group relative rounded-[18px] border border-roast/90 ring-1 ring-inset ring-on-primary/[0.06] text-on-primary p-4 lg:p-5 flex flex-col justify-between overflow-hidden transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-caramel/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel active:translate-y-0 active:scale-[0.99]"
             >
               <div className="relative flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -408,8 +411,8 @@ export function HomeHubClient() {
                 </span>
               </div>
 
-              <div className="relative my-3">
-                <h2 className="font-headline font-semibold text-[2.45rem] leading-[1.06] tracking-[-0.025em] text-on-primary">
+              <div className="relative my-2">
+                <h2 className="font-headline font-semibold text-[2.15rem] leading-[1.06] tracking-[-0.025em] text-on-primary">
                   Cierre
                 </h2>
                 <p className="font-body text-body-md text-on-primary/75 mt-1.5 line-clamp-1">
@@ -421,7 +424,7 @@ export function HomeHubClient() {
                 </p>
               </div>
 
-              <div className="relative pt-3.5 border-t border-on-primary/12 flex flex-col gap-2.5">
+              <div className="relative pt-2.5 border-t border-on-primary/12 flex flex-col gap-2.5">
                 <div className="w-full h-1.5 rounded-full bg-on-primary/12 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-caramel to-[#d2ab84] transition-all duration-500 ease-out"
@@ -483,14 +486,14 @@ export function HomeHubClient() {
 
           <section
             aria-label="Manuales operativos"
-            className="col-span-12 md:col-span-7 grid grid-rows-2 gap-5 md:gap-6"
+            className="col-span-12 md:col-span-7 grid grid-rows-[repeat(2,minmax(min-content,1fr))] gap-4"
           >
             <Link
               href="/manual/barra"
               data-slot="home-module-card"
               data-module-id="manual-barista"
               style={{ animationDelay: "180ms" }}
-              className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-6 md:p-7 min-h-[250px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
+              className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-4 lg:p-5 min-h-[200px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
               <Image
                 src="/images/espresso_extraction.jpg"
@@ -522,7 +525,7 @@ export function HomeHubClient() {
 
               <div className="relative z-10 w-full flex items-end justify-between gap-4 text-on-primary">
                 <div className="min-w-0">
-                  <h2 className="font-headline font-semibold text-[2.3rem] md:text-[2.55rem] leading-[1.05] tracking-[-0.025em]">
+                  <h2 className="font-headline font-semibold text-[2.15rem] lg:text-[2.4rem] leading-[1.05] tracking-[-0.025em]">
                     Manual de barista
                   </h2>
                   <p className="font-body text-body-md text-on-primary/85 mt-1.5">
@@ -555,7 +558,7 @@ export function HomeHubClient() {
               data-slot="home-module-card"
               data-module-id="cocina"
               style={{ animationDelay: "240ms" }}
-              className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-6 md:p-7 min-h-[250px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
+              className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-4 lg:p-5 min-h-[200px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
               <Image
                 src="/images/avocado_toast.jpg"
@@ -587,7 +590,7 @@ export function HomeHubClient() {
                   
               <div className="relative z-10 w-full flex items-end justify-between gap-4 text-on-primary">
                 <div className="min-w-0">
-                  <h2 className="font-headline font-semibold text-[2.3rem] md:text-[2.55rem] leading-[1.05] tracking-[-0.025em]">
+                  <h2 className="font-headline font-semibold text-[2.15rem] lg:text-[2.4rem] leading-[1.05] tracking-[-0.025em]">
                     Cocina
                   </h2>
                   <p className="font-body text-body-md text-on-primary/85 mt-1.5">

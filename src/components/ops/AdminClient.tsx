@@ -159,10 +159,10 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
         className="min-h-screen flex flex-col silvestre-canvas"
       >
         <AppTopBarSlot title="Administración" backHref="/" />
-        <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto p-6 flex items-center justify-center">
+        <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto p-4 flex items-center justify-center">
           <section
             data-slot="admin-passcode-gate"
-            className="silvestre-enter silvestre-card-light w-full max-w-[380px] rounded-[22px] border border-outline-variant/90 p-7 flex flex-col gap-6"
+            className="silvestre-enter silvestre-card-light w-full max-w-[740px] rounded-[22px] border border-outline-variant/90 p-5 grid grid-cols-1 md:grid-cols-2 items-center gap-4"
           >
             <div className="text-center">
               <span className="w-16 h-16 rounded-full bg-gradient-to-br from-roast to-espresso border border-roast/80 text-caramel shadow-[0_10px_24px_-10px_rgba(26,24,22,0.55)] inline-flex items-center justify-center mb-3.5">
@@ -263,7 +263,7 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
             {authError ? (
               <p
                 role="alert"
-                className="text-center rounded-[12px] bg-error/10 border border-error/30 px-3 py-2 font-body text-body-md text-error"
+                className="md:col-span-2 text-center rounded-[12px] bg-error/10 border border-error/30 px-3 py-2 font-body text-body-md text-error"
               >
                 {authError}
               </p>
@@ -324,8 +324,8 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
           </button>
         }
       />
-      <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-5 px-4 py-6 md:px-8">
-        <h1 className="border-b border-outline-variant pb-4 font-headline text-headline-lg">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-3 px-4 py-4 md:px-8">
+        <h1 className="border-b border-outline-variant pb-2 font-headline text-headline-lg">
           {section ? sectionTitle(section) : "Panel de administración"}
         </h1>
         {feedback && (

@@ -1,3 +1,5 @@
+import { readBoundedJson, RequestJsonError } from "@/lib/request-json";
+import { jsonRequestStatus } from "@/lib/request-security";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
@@ -5,20 +7,15 @@ import {
   STAFF_SESSION_COOKIE,
 } from "@/lib/auth";
 
-type LogoutScope = "staff" | "admin" | "all";
-
 export async function POST(request: Request) {
-  let scope: LogoutScope = "all";
-  try {
-    const body = (await request.json()) as { scope?: unknown };
-    if (
-      body.scope === "staff" ||
-      body.scope === "admin" ||
-      body.scope === "all"
-    ) {
-      scope = body.scope;
-    }
-  } catch {
+  const status = jsonRequestStatus(request);
+  if (status) return NextResponse.json({ error: "Solicitud no permitida." }, { status });
+  let body: unknown;
+  try { body = await readBoundedJson(request, 1024); }
+  catch (error) { return NextResponse.json({ error: (error as RequestJsonError).message }, { status: (error as RequestJsonError).status }); }
+  const scope = body && typeof body === "object" && "scope" in body ? body.scope : undefined;
+  if (scope !== "staff" && scope !== "admin" && scope !== "all") {
+    return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
 
   const response = NextResponse.json({ ok: true, cleared: scope });

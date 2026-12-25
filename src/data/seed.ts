@@ -32,7 +32,7 @@ export const HOME_MODULES: readonly HomeModule[] = [
   },
 ];
 
-export { KITCHEN_CATEGORIES, SHIFT_LABELS, STATIONS } from "@/lib/ops-catalog";
+export { KITCHEN_CATEGORIES, SHIFT_LABELS, STATIONS } from "../lib/ops-catalog.ts";
 
 export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
   {

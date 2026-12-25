@@ -34,6 +34,7 @@ export function CalibrationSection({
       () =>
         getOpsRepository().saveCalibrationSpec({
           id: spec.id,
+          expectedUpdatedAt: spec.updatedAt,
           name: formText(data, "name"),
           coffeeOrigin: formText(data, "origin"),
           ratio: formText(data, "ratio"),
@@ -46,9 +47,9 @@ export function CalibrationSection({
   }
 
   return (
-    <form className="mx-auto grid w-full max-w-5xl gap-4" onSubmit={save}>
+    <form className="mx-auto grid w-full max-w-5xl gap-2" onSubmit={save}>
       <section className={panelClass}>
-        <h2 className="mb-3 font-headline text-headline-md">Café en uso</h2>
+        <h2 className="mb-2 font-headline text-headline-md">Café en uso</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Nombre">
             <input
@@ -76,7 +77,7 @@ export function CalibrationSection({
         </div>
       </section>
       <section className={panelClass}>
-        <h2 className="mb-3 font-headline text-headline-md">
+        <h2 className="mb-2 font-headline text-headline-md">
           Parámetros de extracción
         </h2>
         <div className="grid items-start gap-3 sm:grid-cols-2">
@@ -118,7 +119,7 @@ export function CalibrationSection({
         </div>
       </section>
       <section className={panelClass}>
-        <h2 className="mb-3 font-headline text-headline-md">Procedimiento</h2>
+        <h2 className="mb-2 font-headline text-headline-md">Procedimiento</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Pasos (uno por línea)">
             <textarea

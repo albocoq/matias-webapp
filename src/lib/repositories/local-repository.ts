@@ -3,11 +3,12 @@ import {
   SEED_CALIBRATION_SPEC,
   SEED_CHECKLIST_ITEMS,
   SEED_RECIPES,
-} from "@/data/seed";
+} from "../../data/seed.ts";
 import {
   createEmptyChecklistRun,
+  getCafeDateKey,
   resolveChecklistRun,
-} from "@/lib/shift-reset";
+} from "../shift-reset.ts";
 import type {
   HistoryEntry,
   HistoryChange,
@@ -24,6 +25,7 @@ import type {
   ShiftType,
   Station,
 } from "@/types/ops";
+import { HISTORY_PAGE_SIZE, isCatalogIdentifier } from "./ops-validation.ts";
 import type { OpsRepository } from "./types";
 
 const STORAGE_KEY = "mati_cafe_ops_v1";
@@ -157,6 +159,44 @@ function generateId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}`;
 }
 
+function sameItem(a: ChecklistItem | undefined, b: ChecklistItem | undefined): boolean {
+  return !!a && !!b && a.id === b.id && a.shift === b.shift && a.station === b.station &&
+    a.title === b.title && a.notes === b.notes && a.order === b.order && a.required === b.required;
+}
+
+function applyCatalogChange(store: LocalStoreState, items: ChecklistItem[], previous?: ChecklistItem, saved?: ChecklistItem) {
+  const now = new Date();
+  const affected = [previous, saved].filter((item): item is ChecklistItem => !!item);
+  const shifts = [...new Set(affected.map(item => item.shift))];
+  for (const shift of shifts) {
+    const resolution = resolveChecklistRun(store.checklistRuns[shift], shift, now);
+    if (resolution.wasReset) {
+      saveRuns(store, [resolution.run], "rollover", now);
+      store = readStore(now);
+    }
+  }
+  const checklistRuns = structuredClone(store.checklistRuns);
+  for (const affectedItem of affected) {
+    const { shift, station } = affectedItem;
+    const run = checklistRuns[shift];
+    if (run.dateKey !== getCafeDateKey(now)) continue;
+    const state = run.stations[station];
+    const currentItems = items.filter(item => item.shift === shift && item.station === station);
+    state.checkedItemIds = state.checkedItemIds.filter(id => currentItems.some(item => item.id === id));
+    if (previous && saved && previous.shift === shift && saved.shift === shift &&
+        previous.station === station && saved.station === station &&
+        saved.required &&
+        (previous.title !== saved.title || previous.notes !== saved.notes || previous.required !== saved.required)) {
+      state.checkedItemIds = state.checkedItemIds.filter(id => id !== previous.id);
+      state.finalizedAt = null;
+    }
+    if (!currentItems.length || currentItems.some(item => item.required && !state.checkedItemIds.includes(item.id))) {
+      state.finalizedAt = null;
+    }
+  }
+  return { ...store, checklistItems: items, checklistRuns };
+}
+
 export class LocalOpsRepository implements OpsRepository {
   readonly providerName = "local" as const;
 
@@ -186,7 +226,8 @@ export class LocalOpsRepository implements OpsRepository {
   async deleteStaffMember(name: string): Promise<string[]> {
     const store = readStore();
     const staffNames = store.staffNames.filter((member) => member !== name);
-    if (staffNames.length !== store.staffNames.length) commit({ ...store, staffNames }, [{ kind: "staff", before: name, after: null }]);
+    if (staffNames.length === store.staffNames.length) throw new Error("Esta persona ya no está en el equipo.");
+    commit({ ...store, staffNames }, [{ kind: "staff", before: name, after: null }]);
     return [...staffNames];
   }
 
@@ -205,8 +246,14 @@ export class LocalOpsRepository implements OpsRepository {
   }
 
   async saveChecklistItem(input: ChecklistItemInput): Promise<ChecklistItem> {
+    if ((input.id !== undefined && !isCatalogIdentifier(input.id)) ||
+        (input.creationId !== undefined && !isCatalogIdentifier(input.creationId)) ||
+        (input.id !== undefined && input.creationId !== undefined)) throw new Error("Identificador de tarea inválido.");
     const store = readStore();
-    const id = input.id?.trim() || generateId(`${input.shift.slice(0, 2)}-${input.station}`);
+    const previous = store.checklistItems.find(item => item.id === input.id);
+    if (input.id && !sameItem(previous, input.expected)) throw new Error("La tarea ha cambiado o ya no existe.");
+    const id = input.id ?? input.creationId ?? generateId(`${input.shift.slice(0, 2)}-${input.station}`);
+    if (!input.id && store.checklistItems.some(item => item.id === id)) throw new Error("La tarea ya se creó.");
     const saved: ChecklistItem = {
       id,
       shift: input.shift,
@@ -225,50 +272,16 @@ export class LocalOpsRepository implements OpsRepository {
       sameList(item) && item.order >= saved.order ? { ...item, order: item.order + 1 } : item
     );
     checklistItems.push(saved);
-    commit({ ...store, checklistItems }, [{ kind: "item", before: store.checklistItems.find(item => item.id === id) ?? null, after: saved }]);
+    commit(applyCatalogChange(store, checklistItems, previous, saved), [{ kind: "item", before: previous ?? null, after: saved }]);
     return saved;
   }
 
-  async deleteChecklistItem(id: string): Promise<void> {
+  async deleteChecklistItem(id: string, expected: ChecklistItem): Promise<void> {
     const store = readStore();
-    const checklistItems = numberChecklistItems(store.checklistItems.filter((item) => item.id !== id));
-    const checklistRuns: Record<ShiftType, ChecklistRun> = {
-      apertura: {
-        ...store.checklistRuns.apertura,
-        stations: {
-          barra: {
-            ...store.checklistRuns.apertura.stations.barra,
-            checkedItemIds: store.checklistRuns.apertura.stations.barra.checkedItemIds.filter(
-              (itemId) => itemId !== id,
-            ),
-          },
-          cocina: {
-            ...store.checklistRuns.apertura.stations.cocina,
-            checkedItemIds: store.checklistRuns.apertura.stations.cocina.checkedItemIds.filter(
-              (itemId) => itemId !== id,
-            ),
-          },
-        },
-      },
-      cierre: {
-        ...store.checklistRuns.cierre,
-        stations: {
-          barra: {
-            ...store.checklistRuns.cierre.stations.barra,
-            checkedItemIds: store.checklistRuns.cierre.stations.barra.checkedItemIds.filter(
-              (itemId) => itemId !== id,
-            ),
-          },
-          cocina: {
-            ...store.checklistRuns.cierre.stations.cocina,
-            checkedItemIds: store.checklistRuns.cierre.stations.cocina.checkedItemIds.filter(
-              (itemId) => itemId !== id,
-            ),
-          },
-        },
-      },
-    };
-    commit({ ...store, checklistItems, checklistRuns }, [{ kind: "item", before: store.checklistItems.find(item => item.id === id) ?? null, after: null }]);
+    const previous = store.checklistItems.find(item => item.id === id);
+    if (!sameItem(previous, expected)) throw new Error("La tarea ha cambiado o ya no existe.");
+    const checklistItems = numberChecklistItems(store.checklistItems.filter(item => item.id !== id));
+    commit(applyCatalogChange(store, checklistItems, previous), [{ kind: "item", before: previous!, after: null }]);
   }
 
   async getChecklistView(shift: ShiftType) {
@@ -303,6 +316,25 @@ export class LocalOpsRepository implements OpsRepository {
       ...run,
       stations: { ...current.run.stations, [station]: run.stations[station] },
     } : run;
+    for (const target of station ? [station] : ["barra", "cocina"] as const) {
+      const proposed = next.stations[target];
+      const previous = current.run.stations[target];
+      if (JSON.stringify(proposed) === JSON.stringify(previous)) continue;
+      if (previous.finalizedAt && (proposed.finalizedAt || proposed.responsibleName !== previous.responsibleName ||
+          JSON.stringify(proposed.checkedItemIds) !== JSON.stringify(previous.checkedItemIds))) {
+        throw new Error("Reabre la estación antes de modificarla.");
+      }
+      if (proposed.responsibleName && proposed.responsibleName !== previous.responsibleName &&
+          !store.staffNames.includes(proposed.responsibleName)) throw new Error("Selecciona un responsable activo.");
+      const items = store.checklistItems.filter(item => item.shift === run.shift && item.station === target);
+      if (new Set(proposed.checkedItemIds).size !== proposed.checkedItemIds.length ||
+          proposed.checkedItemIds.some(id => !items.some(item => item.id === id))) throw new Error("La lista de tareas ha cambiado.");
+      if (proposed.finalizedAt && (!store.staffNames.includes(proposed.responsibleName) ||
+          !items.length || items.some(item => item.required && !proposed.checkedItemIds.includes(item.id)))) {
+        throw new Error("Completa las tareas obligatorias y asigna un responsable activo.");
+      }
+      if (proposed.finalizedAt) proposed.finalizedAt = now.toISOString();
+    }
     saveRuns(store, [next], "service", now);
     return next;
   }
@@ -342,11 +374,17 @@ export class LocalOpsRepository implements OpsRepository {
   }
 
   async saveRecipe(input: RecipeOrPrepInput): Promise<RecipeOrPrep> {
+    if ((input.id !== undefined && !isCatalogIdentifier(input.id)) ||
+        (input.creationId !== undefined && !isCatalogIdentifier(input.creationId)) ||
+        (input.id !== undefined && input.creationId !== undefined)) throw new Error("Identificador de ficha inválido.");
     const store = readStore();
     const nowIso = new Date().toISOString();
-    const id = input.id?.trim() || generateId("rec");
+    const { expectedUpdatedAt, creationId, ...document } = input;
+    const id = input.id ?? creationId ?? generateId("rec");
+    const previous = store.recipes.find(recipe => recipe.id === id);
+    if (input.id ? !previous || previous.updatedAt !== expectedUpdatedAt : !!previous) throw new Error("La ficha ha cambiado o ya existe.");
     const saved: RecipeOrPrep = {
-      ...input,
+      ...document,
       id,
       slug: input.slug.trim(),
       title: input.title.trim(),
@@ -373,8 +411,9 @@ export class LocalOpsRepository implements OpsRepository {
     return saved;
   }
 
-  async deleteRecipe(id: string): Promise<void> {
+  async deleteRecipe(id: string, expectedUpdatedAt: string): Promise<void> {
     const store = readStore();
+    if (store.recipes.find(recipe => recipe.id === id)?.updatedAt !== expectedUpdatedAt) throw new Error("La ficha ha cambiado o ya no existe.");
     commit({ ...store, recipes: store.recipes.filter(recipe => recipe.id !== id) }, [{kind: "recipe", before: store.recipes.find(recipe => recipe.id === id) ?? null, after: null}]);
   }
 
@@ -387,16 +426,18 @@ export class LocalOpsRepository implements OpsRepository {
     input: EspressoCalibrationSpecInput,
   ): Promise<EspressoCalibrationSpec> {
     const store = readStore();
+    const { expectedUpdatedAt, ...document } = input;
+    if (!isCatalogIdentifier(input.id) || store.calibrationSpec.id !== input.id || store.calibrationSpec.updatedAt !== expectedUpdatedAt) throw new Error("La calibración ha cambiado.");
     const saved: EspressoCalibrationSpec = {
-      ...input,
+      ...document,
       updatedAt: new Date().toISOString(),
     };
     commit({ ...store, calibrationSpec: saved }, [{kind: "calibration", before: store.calibrationSpec, after: saved}]);
     return saved;
   }
 
-  async listHistory(start: string, end: string): Promise<HistoryEntry[]> {
-    return (readStore().history ?? []).filter(entry => entry.at >= start && entry.at < end);
+  async listHistory(start: string, end: string, offset = 0): Promise<HistoryEntry[]> {
+    return (readStore().history ?? []).filter(entry => entry.at >= start && entry.at < end).slice(offset, offset + HISTORY_PAGE_SIZE);
   }
 
   async getSnapshot(now: Date = new Date()): Promise<OpsDataSnapshot> {

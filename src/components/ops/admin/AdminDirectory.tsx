@@ -84,10 +84,10 @@ const groups = [
 
 export function AdminDirectory() {
   return (
-    <nav aria-label="Áreas de administración" className="grid gap-6">
+    <nav aria-label="Áreas de administración" className="grid gap-4">
       {groups.map((group) => (
         <section key={group.title}>
-          <h2 className="mb-3 font-headline text-headline-md">{group.title}</h2>
+          <h2 className="mb-2 font-headline text-headline-md">{group.title}</h2>
           <div className={`grid gap-3 ${group.layout}`}>
             {group.items.map((id) => {
               const section = sections[id];
@@ -96,7 +96,7 @@ export function AdminDirectory() {
                 <Link
                   key={id}
                   href={`/admin?seccion=${id}`}
-                  className="group silvestre-card-light flex min-h-20 items-center gap-4 rounded-lg border border-outline-variant p-4 hover:border-tertiary focus-visible:outline-tertiary"
+                  className="group silvestre-card-light flex min-h-16 items-center gap-3 rounded-lg border border-outline-variant p-3 hover:border-tertiary focus-visible:outline-tertiary"
                 >
                   {"image" in section ? (
                     <Image
@@ -104,7 +104,7 @@ export function AdminDirectory() {
                       alt=""
                       width={64}
                       height={64}
-                      className="h-16 w-16 shrink-0 rounded-md object-cover"
+                      className="h-12 w-12 shrink-0 rounded-md object-cover"
                     />
                   ) : (
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-surface-container text-roast">

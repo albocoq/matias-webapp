@@ -58,7 +58,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-surface text-on-surface font-body flex flex-col">
         <ServiceWorkerRegistrar />
-        <div data-slot="app-shell" className="min-h-screen flex flex-col">
+        <div data-slot="app-shell" className="flex flex-1 flex-col">
           {children}
         </div>
       </body>

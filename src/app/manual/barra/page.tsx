@@ -19,7 +19,7 @@ function BarThumbnail({ url }: { url: string | null }) {
       height={64}
       loading="lazy"
       onError={() => setFailedUrl(url)}
-      className="size-16 shrink-0 rounded-lg object-cover"
+      className="size-14 shrink-0 rounded-lg object-cover"
     />
   );
 }
@@ -40,8 +40,8 @@ export default function BarManualPage() {
   return (
     <div className="min-h-screen silvestre-canvas">
       <AppTopBarSlot title="Manual de barista" backHref="/" backLabel="Inicio" />
-      <main className="mx-auto max-w-[1320px] px-6 py-6 space-y-6">
-        <Link href="/calibracion" className="silvestre-card-light flex min-h-12 items-center gap-4 rounded-xl border border-outline-variant px-5 py-3">
+      <main className="mx-auto max-w-[1320px] px-6 py-4 space-y-4">
+        <Link href="/calibracion" className="silvestre-card-light flex min-h-12 items-center gap-4 rounded-xl border border-outline-variant px-4 py-2">
           <BarThumbnail url="/images/espresso_scale.jpg" />
           Calibración de espresso →
         </Link>
@@ -52,7 +52,7 @@ export default function BarManualPage() {
             <ul className="grid gap-4 md:grid-cols-2">
               {recipes.map((recipe) => (
                 <li key={recipe.id}>
-                  <Link href={`/recetas/${encodeURIComponent(recipe.slug)}`} className="silvestre-card-light flex min-h-12 h-full items-center gap-4 rounded-xl border border-outline-variant p-5">
+                  <Link href={`/recetas/${encodeURIComponent(recipe.slug)}`} className="silvestre-card-light flex min-h-12 h-full items-center gap-4 rounded-xl border border-outline-variant p-3">
                     <BarThumbnail url={recipe.media.url} />
                     <div className="min-w-0 break-words">
                       <h2 className="font-headline text-title-lg">{recipe.title}</h2>

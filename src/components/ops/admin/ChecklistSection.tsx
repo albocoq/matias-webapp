@@ -15,7 +15,7 @@ import {
 
 import { SortableTaskList } from "./SortableTaskList";
 
-type TaskEditor = { station: Station; item?: ChecklistItem };
+type TaskEditor = { station: Station; item?: ChecklistItem; creationId?: string };
 
 export function ChecklistSection({
   items,
@@ -38,6 +38,8 @@ export function ChecklistSection({
         () =>
           repo.saveChecklistItem({
             id: item?.id,
+            expected: item,
+            creationId: editor?.creationId,
             title: formText(data, "title"),
             notes: formText(data, "notes"),
             shift: nextShift,
@@ -57,7 +59,7 @@ export function ChecklistSection({
     if (item && window.confirm(`¿Eliminar la tarea «${item.title}»?`)) {
       if (
         await saveChange(
-          () => repo.deleteChecklistItem(item.id),
+          () => repo.deleteChecklistItem(item.id, item),
           "Tarea eliminada.",
         )
       )
@@ -188,7 +190,7 @@ export function ChecklistSection({
                 <button
                   type="button"
                   className={secondaryButton}
-                  onClick={() => setEditor({ station: station.id })}
+                  onClick={() => setEditor({ station: station.id, creationId: crypto.randomUUID?.() })}
                   aria-label={`Añadir tarea de ${station.label}`}
                 >
                   Añadir tarea
@@ -203,7 +205,7 @@ export function ChecklistSection({
                   }
                   onMove={(task, order) =>
                     saveChange(
-                      () => repo.saveChecklistItem({ ...task, order }),
+                      () => repo.saveChecklistItem({ ...task, order, expected: task }),
                       `Tarea movida a la posición ${order}.`,
                       true,
                     )

@@ -26,13 +26,37 @@ export function getLocalDateKey(date: Date = new Date()): LocalDateKey {
   return `${year}-${month}-${day}` as LocalDateKey;
 }
 
-export function getCafeDateKey(date: Date, timeZone: string): LocalDateKey {
+export const CAFE_TIME_ZONE = "Europe/Madrid";
+
+export function getCafeDateKey(date: Date = new Date(), timeZone: string = CAFE_TIME_ZONE): LocalDateKey {
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(date) as LocalDateKey;
+}
+
+export function getCafeHour(date: Date): number {
+  return Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: CAFE_TIME_ZONE, hour: "2-digit", hourCycle: "h23",
+  }).format(date));
+}
+
+export function getCafeMonthRange(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  if (!year || !value || value < 1 || value > 12) throw new Error("Mes inválido.");
+  function midnight(monthOffset: number) {
+    const utc = new Date(0);
+    utc.setUTCFullYear(year!, value! - 1 + monthOffset, 1);
+    const offset = new Intl.DateTimeFormat("en-US", {
+      timeZone: CAFE_TIME_ZONE, timeZoneName: "shortOffset",
+    }).formatToParts(utc).find(part => part.type === "timeZoneName")?.value;
+    // Madrid changes its clock after midnight; the offset at UTC midnight is valid here.
+    const hours = Number(offset?.replace("GMT", "") || "0");
+    return new Date(utc.getTime() - hours * 3600000).toISOString();
+  }
+  return { start: midnight(0), end: midnight(1) };
 }
 
 export function buildChecklistSessionKey(
@@ -46,7 +70,7 @@ export function createEmptyChecklistRun(
   shift: ShiftType,
   now: Date = new Date(),
 ): ChecklistRun {
-  const dateKey = getLocalDateKey(now);
+  const dateKey = getCafeDateKey(now);
   return {
     sessionKey: buildChecklistSessionKey(dateKey, shift),
     dateKey,
@@ -72,7 +96,7 @@ export function isChecklistRunStale(
   shift: ShiftType,
   now: Date = new Date(),
 ): boolean {
-  const currentDateKey = getLocalDateKey(now);
+  const currentDateKey = getCafeDateKey(now);
   const expectedSessionKey = buildChecklistSessionKey(currentDateKey, shift);
   return (
     run.dateKey !== currentDateKey ||
@@ -105,6 +129,7 @@ export function setStationResponsibleName(
   responsibleName: string,
   now: Date = new Date(),
 ): ChecklistRun {
+  if (run.stations[station].finalizedAt) return run;
   return {
     ...run,
     updatedAt: now.toISOString(),
@@ -125,6 +150,7 @@ export function toggleChecklistItem(
   now: Date = new Date(),
 ): ChecklistRun {
   const stationState = run.stations[station];
+  if (stationState.finalizedAt) return run;
   const exists = stationState.checkedItemIds.includes(itemId);
   const checkedItemIds = exists
     ? stationState.checkedItemIds.filter((id) => id !== itemId)
@@ -138,9 +164,16 @@ export function toggleChecklistItem(
       [station]: {
         ...stationState,
         checkedItemIds,
-        finalizedAt: exists ? null : stationState.finalizedAt,
+        finalizedAt: stationState.finalizedAt,
       },
     },
+  };
+}
+
+export function reopenStationChecklist(run: ChecklistRun, station: Station): ChecklistRun {
+  return {
+    ...run,
+    stations: { ...run.stations, [station]: { ...run.stations[station], finalizedAt: null } },
   };
 }
 

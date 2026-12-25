@@ -1,4 +1,7 @@
 import "server-only";
+import { readBoundedJson, RequestJsonError } from "@/lib/request-json";
+import { isRecord, MAX_OPS_BYTES, validateOpsPayload } from "./ops-validation";
+import { jsonRequestStatus, productionConfigurationReady } from "@/lib/request-security";
 import { type NextRequest } from "next/server";
 import { getCookieName, verifySessionToken, type AuthRole } from "@/lib/auth";
 import { actionRole, type OpsAction } from "./ops-actions";
@@ -9,34 +12,33 @@ function reply(body: object, status = 200) {
 }
 
 export async function handleOpsRequest(request: NextRequest, role: AuthRole) {
+  if (!productionConfigurationReady()) return reply({ error: "Configuración de producción incompleta." }, 503);
   if (!await verifySessionToken(role, request.cookies.get(getCookieName(role))?.value)) {
     return reply({ error: "Acceso denegado." }, 401);
   }
   if (process.env.NEXT_PUBLIC_DATA_PROVIDER !== "supabase") {
     return reply({ error: "Supabase no está habilitado." }, 503);
   }
-  // JSON-only POST and same-origin requests keep cookie-authenticated writes off other sites.
-  const origin = request.headers.get("origin");
-  if ((origin && origin !== request.nextUrl.origin) ||
-      request.headers.get("sec-fetch-site") === "cross-site") {
-    return reply({ error: "Origen no permitido." }, 403);
-  }
-  if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") {
-    return reply({ error: "Se requiere JSON." }, 415);
-  }
-  const body = await request.json().catch(() => null);
-  if (!body || typeof body.action !== "string" || !Object.hasOwn(actionRole, body.action) ||
+  const status = jsonRequestStatus(request);
+  if (status) return reply({ error: status === 415 ? "Se requiere JSON." : "Origen no permitido." }, status);
+  let body: unknown;
+  try { body = await readBoundedJson(request, MAX_OPS_BYTES); }
+  catch (error) { return reply({ error: (error as RequestJsonError).message }, (error as RequestJsonError).status); }
+  if (!isRecord(body) || typeof body.action !== "string" || !Object.hasOwn(actionRole, body.action) ||
       actionRole[body.action as OpsAction] !== role ||
-      !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload)) {
+      !isRecord(body.payload)) {
     return reply({ error: "Operación no permitida." }, 400);
   }
+
+  const validation = validateOpsPayload(body.action as OpsAction, body.payload);
+  if (validation) return reply({ error: validation }, 400);
 
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) return reply({ error: "Falta la configuración de Supabase." }, 503);
 
   try {
-    const day = getCafeDateKey(new Date(), process.env.CAFE_TIME_ZONE || "Europe/Madrid");
+    const day = getCafeDateKey();
     if ("dateKey" in body.payload && body.payload.dateKey !== day) {
       return reply({ error: "La fecha del turno ha cambiado. Vuelve a cargar los datos." }, 409);
     }

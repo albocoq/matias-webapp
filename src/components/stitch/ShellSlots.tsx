@@ -9,6 +9,7 @@ import {
 } from "@/components/stitch/Icons";
 import type { HomeModule, RecipeMedia } from "@/types/ops";
 import Image from "next/image";
+import { CAFE_TIME_ZONE } from "@/lib/shift-reset";
 
 export interface AppTopBarSlotProps {
   title: string;
@@ -30,7 +31,7 @@ export function AppTopBarSlot({
   return (
     <header
       data-slot="app-top-bar"
-      className="sticky top-0 z-20 bg-espresso text-on-primary border-b border-on-primary/10 px-6 md:px-8 py-2.5 min-h-[68px] flex items-center shadow-[0_6px_24px_-12px_rgba(26,24,22,0.55)]"
+      className="sticky top-0 z-20 bg-espresso text-on-primary border-b border-on-primary/10 px-6 md:px-8 py-1.5 min-h-[60px] flex items-center shadow-[0_6px_24px_-12px_rgba(26,24,22,0.55)]"
       style={{
         backgroundImage:
           "linear-gradient(180deg, rgba(88,55,51,0.22) 0%, rgba(26,24,22,0) 100%)",
@@ -147,9 +148,9 @@ export function MediaSlot({
   return (
     <figure
       data-slot="recipe-media-slot"
-      className="silvestre-card-light rounded-[18px] border border-outline-variant/90 p-3 flex flex-col gap-3 h-full"
+      className="silvestre-card-light rounded-[18px] border border-outline-variant/90 p-2 flex flex-col gap-2 h-full"
     > 
-      <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[300px] bg-espresso">
+      <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[clamp(120px,22dvh,230px)] bg-espresso">
         {src ? <Image src={src} alt={media.alt} fill className="object-cover transition-transform duration-700 ease-out hover:scale-[1.03]" /> : (
           <div
             role="img"
@@ -179,8 +180,8 @@ export function MediaSlot({
         ) : null}
       </div>
       {media.caption ? (
-        <figcaption className="rounded-[12px] bg-surface/90 px-4 py-3 border border-outline-variant/70 flex items-center justify-between gap-3">
-          <span className="font-body text-title-md text-on-surface truncate">
+        <figcaption className="rounded-[12px] bg-surface/90 px-3 py-2 border border-outline-variant/70 flex flex-wrap items-center justify-between gap-1">
+          <span className="font-body text-title-md text-on-surface">
             {media.caption}
           </span>
           <span className="font-mono text-[0.68rem] uppercase tracking-[0.12em] text-tertiary shrink-0">
@@ -201,6 +202,7 @@ export interface StatusNoteSlotProps {
 export function StatusNoteSlot({ label, body, updatedAt }: StatusNoteSlotProps) {
   const formattedDate = updatedAt
     ? new Date(updatedAt).toLocaleDateString("es-ES", {
+        timeZone: CAFE_TIME_ZONE,
         day: "2-digit",
         month: "2-digit",
       })
@@ -209,7 +211,7 @@ export function StatusNoteSlot({ label, body, updatedAt }: StatusNoteSlotProps) 
   return (
     <aside
       data-slot="status-note"
-      className="rounded-[14px] border border-tertiary/20 border-l-[3px] border-l-tertiary bg-gradient-to-r from-tertiary-container/95 to-surface-low px-5 py-3.5 shadow-[0_6px_20px_-14px_rgba(88,55,51,0.28)] flex items-center justify-between gap-4 text-on-tertiary-container"
+      className="rounded-[14px] border border-tertiary/20 border-l-[3px] border-l-tertiary bg-gradient-to-r from-tertiary-container/95 to-surface-low px-4 py-2.5 shadow-[0_6px_20px_-14px_rgba(88,55,51,0.28)] flex items-center justify-between gap-4 text-on-tertiary-container"
     >
       <div className="flex items-start gap-3 min-w-0">
         <span className="w-8 h-8 rounded-full bg-tertiary/12 text-tertiary flex items-center justify-center shrink-0 mt-0.5">

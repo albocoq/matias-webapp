@@ -7,10 +7,13 @@ let singletonRepo: OpsRepository | null = null;
 export function getOpsRepository(): OpsRepository {
   if (!singletonRepo) {
     const provider = process.env.NEXT_PUBLIC_DATA_PROVIDER;
-    singletonRepo =
-      provider === "supabase"
-        ? new SupabaseOpsRepository()
-        : new LocalOpsRepository();
+    if (provider === "supabase") {
+      singletonRepo = new SupabaseOpsRepository();
+    } else if (process.env.NODE_ENV !== "production") {
+      singletonRepo = new LocalOpsRepository();
+    } else {
+      throw new Error("Supabase es obligatorio en producción.");
+    }
   }
   return singletonRepo;
 }

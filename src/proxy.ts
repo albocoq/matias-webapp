@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
+  isAuthConfigured,
   sanitizeNextPath,
   STAFF_SESSION_COOKIE,
   verifySessionToken,
 } from "@/lib/auth";
+import { applicationOrigin, productionConfigurationReady } from "@/lib/request-security";
 
 const PUBLIC_EXACT_PATHS = new Set([
   "/manifest.webmanifest",
@@ -36,6 +38,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const origin = applicationOrigin(request.url);
+  if (!origin || !productionConfigurationReady() ||
+      (process.env.NODE_ENV === "production" && !isAuthConfigured("staff"))) {
+    return NextResponse.json({ error: "Configuración de producción incompleta." }, { status: 503 });
+  }
+
   const staffToken = request.cookies.get(STAFF_SESSION_COOKIE)?.value;
   const adminToken = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
 
@@ -44,13 +52,13 @@ export async function proxy(request: NextRequest) {
     if (mode === "admin") {
       if (await verifySessionToken("admin", adminToken)) {
         const target = sanitizeNextPath(searchParams.get("next"), "/admin");
-        return NextResponse.redirect(new URL(target, request.url));
+        return NextResponse.redirect(new URL(target, origin));
       }
       return NextResponse.next();
     }
     if (await verifySessionToken("staff", staffToken)) {
       const target = sanitizeNextPath(searchParams.get("next"), "/");
-      return NextResponse.redirect(new URL(target, request.url));
+      return NextResponse.redirect(new URL(target, origin));
     }
     return NextResponse.next();
   }
@@ -80,7 +88,7 @@ export async function proxy(request: NextRequest) {
   if (isProtectedPrefix(pathname, "/admin")) {
     const ok = await verifySessionToken("admin", adminToken);
     if (!ok) {
-      const loginUrl = new URL("/login", request.url);
+      const loginUrl = new URL("/login", origin);
       loginUrl.searchParams.set("mode", "admin");
       loginUrl.searchParams.set("next", `${pathname}${search}`);
       return NextResponse.redirect(loginUrl);
@@ -90,7 +98,7 @@ export async function proxy(request: NextRequest) {
 
   const staffOk = await verifySessionToken("staff", staffToken);
   if (!staffOk) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/login", origin);
     if (pathname !== "/" || search) {
       loginUrl.searchParams.set("next", `${pathname}${search}`);
     }

@@ -1,15 +1,9 @@
-const CACHE_NAME = "silvestre-ops-shell-v4";
-const SHELL_ASSETS = [
-  "/offline.html",
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-];
+const CACHE_NAME = "silvestre-ops-shell-v5";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then((cache) => cache.add(new Request("/offline.html", { cache: "reload" })))
       .then(() => self.skipWaiting()),
   );
 });
@@ -29,27 +23,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
+  // HTTP caching handles hashed assets. Cache Storage retains only offline recovery.
   if (request.mode === "navigate") {
     event.respondWith(fetch(request, { cache: "no-store" }).catch(async () =>
-      (await caches.match("/offline.html")) || Response.error(),
+      (await caches.match("/offline.html", { cacheName: CACHE_NAME })) || Response.error(),
     ));
-    return;
   }
-
-  // Authenticated HTML, API responses and Next.js route data stay network-only.
-  const isStatic = url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname.startsWith("/images/");
-  if (!isStatic) return;
-
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const response = await fetch(request);
-    if (response.ok && !response.redirected) {
-      await cache.put(request, response.clone()).catch(() => {});
-    }
-    return response;
-  })());
 });

@@ -1,4 +1,4 @@
-import { getLocalDateKey } from "@/lib/shift-reset";
+import { getCafeDateKey } from "@/lib/shift-reset";
 import type {
   ChecklistItemInput, ChecklistRun, EspressoCalibrationSpecInput, RecipeCategory,
   RecipeOrPrepInput, ShiftType, Station,
@@ -50,31 +50,31 @@ export class SupabaseOpsRepository implements OpsRepository {
     return call("listChecklistItems", filters);
   }
   saveChecklistItem(input: ChecklistItemInput) { return call("saveChecklistItem", input); }
-  deleteChecklistItem(id: string) { return call("deleteChecklistItem", { id }); }
+  deleteChecklistItem(id: string, expected: import("@/types/ops").ChecklistItem) { return call("deleteChecklistItem", { id, expected }); }
 
   getChecklistView(shift: ShiftType) { return call("getChecklistView", { shift }); }
   getChecklistRun(shift: ShiftType, now?: Date) {
-    return call("getChecklistRun", { shift, dateKey: now ? getLocalDateKey(now) : undefined });
+    return call("getChecklistRun", { shift, dateKey: now ? getCafeDateKey(now) : undefined });
   }
   saveChecklistRun(run: ChecklistRun, station?: Station) {
     return call("saveChecklistRun", { run, station, dateKey: run.dateKey });
   }
   resetChecklistRun(shift: ShiftType, now?: Date) {
-    return call("resetChecklistRun", { shift, dateKey: now ? getLocalDateKey(now) : undefined });
+    return call("resetChecklistRun", { shift, dateKey: now ? getCafeDateKey(now) : undefined });
   }
   resetAllDailyChecklists(now?: Date) {
-    return call("resetAllDailyChecklists", { dateKey: now ? getLocalDateKey(now) : undefined });
+    return call("resetAllDailyChecklists", { dateKey: now ? getCafeDateKey(now) : undefined });
   }
 
   listRecipes(category?: RecipeCategory) { return call("listRecipes", { category }); }
   getRecipeBySlug(slug: string) { return call("getRecipeBySlug", { slug }); }
   saveRecipe(input: RecipeOrPrepInput) { return call("saveRecipe", input); }
-  deleteRecipe(id: string) { return call("deleteRecipe", { id }); }
+  deleteRecipe(id: string, expectedUpdatedAt: string) { return call("deleteRecipe", { id, expectedUpdatedAt }); }
 
   getCalibrationSpec() { return call("getCalibrationSpec"); }
   saveCalibrationSpec(input: EspressoCalibrationSpecInput) {
     return call("saveCalibrationSpec", input);
   }
-  listHistory(start: string, end: string) { return call("listHistory", { start, end }); }
-  getSnapshot(now?: Date) { return call("getSnapshot", { dateKey: now ? getLocalDateKey(now) : undefined }); }
+  listHistory(start: string, end: string, offset = 0) { return call("listHistory", { start, end, offset }); }
+  getSnapshot(now?: Date) { return call("getSnapshot", { dateKey: now ? getCafeDateKey(now) : undefined }); }
 }

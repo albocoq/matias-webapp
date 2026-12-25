@@ -128,16 +128,18 @@ export interface OpsDataSnapshot {
   checklistRuns: Record<ShiftType, ChecklistRun>;
 }
 
-export type ChecklistItemInput = Omit<ChecklistItem, "id"> & { id?: string };
+export type ChecklistItemInput = Omit<ChecklistItem, "id"> & { id?: string; expected?: ChecklistItem; creationId?: string };
 
 export type RecipeOrPrepInput = Omit<RecipeOrPrep, "id" | "updatedAt"> & {
   id?: string;
+  expectedUpdatedAt?: string;
+  creationId?: string;
 };
 
 export type EspressoCalibrationSpecInput = Omit<
   EspressoCalibrationSpec,
   "updatedAt"
->;
+> & { expectedUpdatedAt?: string };
 
 export interface AdminAuthStatus {
   authenticated: boolean;

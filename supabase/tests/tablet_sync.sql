@@ -19,12 +19,14 @@ begin
 
   -- Recipes and calibration edited by an administrator are immediately readable by staff.
   select data into fixture from silvestre.recipes limit 1;
+  fixture := fixture || jsonb_build_object('expectedUpdatedAt',fixture->>'updatedAt');
   fixture := jsonb_set(fixture, '{title}', '"Sync test recipe"');
   saved := public.silvestre_admin('saveRecipe', fixture, day_one);
   if public.silvestre_staff('getRecipeBySlug', jsonb_build_object('slug', saved->>'slug'), day_one) <> saved then
     raise exception 'Recipe update not shared';
   end if;
   fixture := public.silvestre_staff('getCalibrationSpec', '{}', day_one);
+  fixture := fixture || jsonb_build_object('expectedUpdatedAt',fixture->>'updatedAt');
   fixture := jsonb_set(fixture, '{ratio}', '"1:2.5"');
   saved := public.silvestre_admin('saveCalibrationSpec', fixture, day_one);
   if public.silvestre_staff('getCalibrationSpec', '{}', day_one) <> saved then
@@ -57,7 +59,7 @@ begin
   saved := public.silvestre_staff('saveChecklistRun', jsonb_build_object('run', a, 'station', 'barra'), day_one);
   if saved#>>'{stations,barra,finalizedAt}' is null then raise exception 'Finalization missing'; end if;
   fixture := public.silvestre_admin('saveChecklistItem',
-    '{"id":"sync-test-item","shift":"apertura","station":"barra","title":"Sync test task","order":1,"required":true}', day_one);
+    '{"creationId":"sync-test-item","shift":"apertura","station":"barra","title":"Sync test task","order":1,"required":true}', day_one);
   b := public.silvestre_staff('getChecklistView', '{"shift":"apertura"}', day_one);
   if b#>>'{run,stations,barra,finalizedAt}' is not null
       or not exists (select from jsonb_array_elements(b->'items') i where i->>'id' = fixture->>'id') then

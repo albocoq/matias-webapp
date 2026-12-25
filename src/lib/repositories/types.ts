@@ -27,7 +27,7 @@ export interface OpsRepository {
     station?: Station;
   }): Promise<ChecklistItem[]>;
   saveChecklistItem(input: ChecklistItemInput): Promise<ChecklistItem>;
-  deleteChecklistItem(id: string): Promise<void>;
+  deleteChecklistItem(id: string, expected: ChecklistItem): Promise<void>;
 
   getChecklistView(shift: ShiftType): Promise<ChecklistView>;
   getChecklistRun(shift: ShiftType, now?: Date): Promise<ChecklistRunResolution>;
@@ -38,13 +38,13 @@ export interface OpsRepository {
   listRecipes(category?: RecipeCategory): Promise<RecipeOrPrep[]>;
   getRecipeBySlug(slug: string): Promise<RecipeOrPrep | null>;
   saveRecipe(input: RecipeOrPrepInput): Promise<RecipeOrPrep>;
-  deleteRecipe(id: string): Promise<void>;
+  deleteRecipe(id: string, expectedUpdatedAt: string): Promise<void>;
 
   getCalibrationSpec(): Promise<EspressoCalibrationSpec>;
   saveCalibrationSpec(
     input: EspressoCalibrationSpecInput,
   ): Promise<EspressoCalibrationSpec>;
 
-  listHistory(start: string, end: string): Promise<HistoryEntry[]>;
+  listHistory(start: string, end: string, offset?: number): Promise<HistoryEntry[]>;
   getSnapshot(now?: Date): Promise<OpsDataSnapshot>;
 }

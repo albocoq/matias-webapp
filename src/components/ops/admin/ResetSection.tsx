@@ -22,7 +22,7 @@ export function ResetSection({
       return;
     const repo = getOpsRepository();
     const date = repo.providerName === "supabase"
-      ? new Date(runs[shift === "all" ? "apertura" : shift].dateKey + "T12:00:00")
+      ? new Date(runs[shift === "all" ? "apertura" : shift].dateKey + "T12:00:00Z")
       : undefined;
     await saveChange(
       () =>

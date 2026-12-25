@@ -8,7 +8,7 @@ import {
   MediaSlot,
   StatusNoteSlot,
 } from "@/components/stitch/ShellSlots";
-import { KITCHEN_CATEGORIES } from "@/data/seed";
+import { KITCHEN_CATEGORIES } from "@/lib/ops-catalog";
 import { getOpsRepository } from "@/lib/repositories";
 import { refreshOps } from "@/lib/repositories/refresh";
 import type { RecipeCategory, RecipeOrPrep } from "@/types/ops";
@@ -89,11 +89,17 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
     >
       <AppTopBarSlot
         title={categoryLabel}
-        backHref={recipe?.category === "barra" ? "/manual/barra" : "/manual/cocina"}
+        backHref={
+          recipe?.category === "barra"
+            ? "/manual/barra"
+            : recipe
+              ? `/manual/cocina?categoria=${recipe.category}`
+              : "/manual/cocina"
+        }
         backLabel="Volver"
       />
 
-      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-6 flex flex-col gap-5">
+      <main className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 py-4 flex flex-col gap-3">
         {error ? (
           <aside
             role="alert"
@@ -133,10 +139,10 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
         ) : (
           <article
             data-slot="recipe-detail"
-            className="flex-1 flex flex-col gap-5"
+            className="flex-1 flex flex-col gap-3"
           >
             <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 basis-[420px]">
                 <div className="flex items-center flex-wrap gap-2.5 mb-1">
                   <span className="font-mono text-[0.7rem] uppercase tracking-[0.16em] text-tertiary">
                     {categoryLabel}
@@ -153,7 +159,7 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                     Ficha técnica
                   </span>
                 </div>
-                <h1 className="font-headline font-semibold text-[2rem] md:text-[2.5rem] leading-[1.06] text-on-surface tracking-[-0.025em]">
+                <h1 className="font-headline font-semibold text-[2rem] leading-[1.06] text-on-surface tracking-[-0.025em]">
                   {recipe.title}
                 </h1>
                 <p className="font-body text-title-md text-on-surface-variant mt-1.5 max-w-2xl">
@@ -175,21 +181,18 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
               </div>
             </header>
 
-            <div className="grid grid-cols-12 gap-6 flex-1 items-start">
+            <div className="grid grid-cols-12 gap-4 flex-1 items-start">
               <div
                 style={{ animationDelay: "60ms" }}
-                className="silvestre-enter col-span-12 md:col-span-5 md:sticky md:top-6"
+                className="silvestre-enter col-span-12 md:col-span-5 flex flex-col gap-3"
               >
-                <div className="min-h-[380px] md:h-[calc(100vh-230px)] md:max-h-[580px]">
+                <div className="min-h-[150px]">
                   <MediaSlot
                     media={recipe.media}
                     badge={categoryLabel}
                     fallbackImageUrl={CATEGORY_FALLBACK_IMAGE[recipe.category]}
                   />
                 </div>
-              </div>
-
-              <div className="col-span-12 md:col-span-7 flex flex-col gap-5">
                 <section
                   aria-label="Ingredientes y medidas"
                   data-slot="recipe-ingredients"
@@ -199,12 +202,12 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                   <table className="w-full border-collapse text-left">
                     <thead>
                       <tr className="bg-surface-container/75 border-b border-outline-variant/85">
-                        <th scope="col" className="px-6 py-3.5">
-                          <span className="font-headline font-semibold text-[1.35rem] text-on-surface tracking-[-0.01em]">
+                        <th scope="col" className="px-3 py-2">
+                          <span className="font-headline font-semibold text-[1.2rem] text-on-surface tracking-[-0.01em]">
                             Ingredientes y medidas
                           </span>
                         </th>
-                        <th scope="col" className="px-6 py-3.5 text-right">
+                        <th scope="col" className="px-3 py-1.5 text-right">
                           <span className="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-on-surface-variant">
                             Medida estándar
                           </span>
@@ -217,10 +220,10 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                           key={ingredient.id}
                           className="transition-colors hover:bg-surface-container/35"
                         >
-                          <td className="px-6 py-3.5 font-body font-medium text-[0.98rem] text-on-surface w-3/5">
+                          <td className="px-3 py-1.5 font-body font-medium text-[0.98rem] text-on-surface w-3/5">
                             {ingredient.name}
                           </td>
-                          <td className="px-6 py-3.5 text-right">
+                          <td className="px-3 py-1.5 text-right">
                             <span className="inline-block px-3.5 py-1 rounded-full bg-surface border border-outline-variant/90 font-mono text-[0.76rem] font-semibold text-on-surface tabular-nums">
                               {ingredient.quantity} {ingredient.unit}
                             </span>
@@ -230,15 +233,17 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                     </tbody>
                   </table>
                 </section>
+              </div>
 
+              <div className="col-span-12 md:col-span-7 flex flex-col gap-3">
                 <section
                   aria-label="Pasos numerados"
                   data-slot="recipe-steps"
                   style={{ animationDelay: "160ms" }}
                   className="silvestre-enter silvestre-card-light rounded-[18px] border border-outline-variant/90 overflow-hidden"
                 >
-                  <header className="px-6 py-3.5 bg-surface-container/75 border-b border-outline-variant/85 flex items-center justify-between gap-3">
-                    <h2 className="font-headline font-semibold text-[1.35rem] text-on-surface tracking-[-0.01em]">
+                  <header className="px-4 py-2 bg-surface-container/75 border-b border-outline-variant/85 flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-headline font-semibold text-[1.2rem] text-on-surface tracking-[-0.01em]">
                       Procedimiento
                     </h2>
                     <div className="flex items-center gap-2.5">
@@ -267,14 +272,14 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
                             type="button"
                             aria-pressed={isDone}
                             onClick={() => toggleStep(index)}
-                            className={`w-full min-h-[60px] px-6 py-3.5 flex items-center gap-4 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-primary ${
+                            className={`w-full min-h-[52px] px-4 py-2 flex items-center gap-4 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-primary ${
                               isDone
                                 ? "bg-secondary-container/40"
                                 : "hover:bg-surface-container/40"
                             }`}
                           >
                             <span
-                              className={`w-9 h-9 rounded-full font-mono font-semibold text-[0.82rem] flex items-center justify-center shrink-0 tabular-nums transition-all duration-200 ${
+                              className={`w-8 h-8 rounded-full font-mono font-semibold text-[0.82rem] flex items-center justify-center shrink-0 tabular-nums transition-all duration-200 ${
                                 isDone
                                   ? "bg-olive text-on-secondary shadow-[0_4px_10px_-3px_rgba(93,97,59,0.6)]"
                                   : "bg-gradient-to-br from-roast to-espresso text-on-primary shadow-[0_4px_10px_-4px_rgba(26,24,22,0.5)]"

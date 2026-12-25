@@ -268,6 +268,51 @@
   min-height: 100dvh;
 }
 
+/* Connection and installation banners share the viewport with the route. */
+[data-slot="app-shell"] > .min-h-screen {
+  min-height: 0;
+  flex: 1;
+}
+
+/* Short landscape screens can place all four espresso targets in one row. */
+@media (min-width: 900px) and (max-height: 680px) and (orientation: landscape) {
+  [data-route="calibracion"] main {
+    padding-block: 10px;
+  }
+
+  [data-slot="calibration-spec"] {
+    gap: 8px;
+  }
+
+  [data-slot="calibration-spec"] > header {
+    padding-bottom: 8px;
+  }
+
+  [data-slot="calibration-photo"] {
+    grid-column: span 3 / span 3;
+  }
+
+  [data-slot="calibration-values"] {
+    grid-column: span 9 / span 9;
+  }
+
+  [data-slot="calibration-metrics"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  [data-slot="calibration-photo"] > div {
+    min-height: 150px;
+  }
+
+  [data-slot="calibration-photo-caption"] {
+    justify-content: flex-end;
+  }
+
+  [data-slot="calibration-origin-badge"] {
+    display: none;
+  }
+}
+
 @layer base {
   button,
   a,
