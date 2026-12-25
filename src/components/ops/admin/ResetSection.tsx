@@ -21,11 +21,14 @@ export function ResetSection({
     )
       return;
     const repo = getOpsRepository();
+    const date = repo.providerName === "supabase"
+      ? new Date(runs[shift === "all" ? "apertura" : shift].dateKey + "T12:00:00")
+      : undefined;
     await saveChange(
       () =>
         shift === "all"
-          ? repo.resetAllDailyChecklists()
-          : repo.resetChecklistRun(shift),
+          ? repo.resetAllDailyChecklists(date)
+          : repo.resetChecklistRun(shift, date),
       `Reinicio completado para ${label}.`,
     );
   }

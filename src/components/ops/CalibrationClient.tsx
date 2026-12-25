@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ScaleIcon } from "@/components/stitch/Icons";
 import { AppTopBarSlot, StatusNoteSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type { EspressoCalibrationSpec, EspressoMetricKey } from "@/types/ops";
 import Image from "next/image";
 
@@ -22,10 +23,11 @@ export function CalibrationClient() {
 
   useEffect(() => {
     let active = true;
-    repo
+    const stop = refreshOps(() => repo
       .getCalibrationSpec()
       .then((data) => {
         if (!active) return;
+        setError(null);
         setSpec(data);
       })
       .catch((err) => {
@@ -38,9 +40,10 @@ export function CalibrationClient() {
       })
       .finally(() => {
         if (active) setLoading(false);
-      });
+      }));
     return () => {
       active = false;
+      stop();
     };
   }, [repo]);
 
@@ -68,7 +71,7 @@ export function CalibrationClient() {
 
         {loading || !spec ? (
           <div className="silvestre-card-light flex-1 rounded-[18px] border border-outline-variant p-8 flex items-center justify-center font-body text-body-lg text-on-surface-variant">
-            Cargando especificación...
+            {error ? "Calibración no disponible. Se volverá a intentar al recuperar la conexión." : "Cargando especificación..."}
           </div>
         ) : (
           <article

@@ -5,6 +5,7 @@ import {
   createEmptyChecklistRun,
   finalizeStationChecklist,
   getLocalDateKey,
+  getCafeDateKey,
   getStationCompletionSummary,
   isChecklistRunStale,
   resolveChecklistRun,
@@ -105,4 +106,14 @@ test("completion summary requires responsible name and all required items", () =
 
   run = toggleChecklistItem(run, "barra", "i1", now);
   assert.equal(run.stations.barra.finalizedAt, null);
+});
+
+test("café service date follows Madrid midnight in winter and summer", () => {
+  for (const [before, after, previousDay, nextDay] of [
+    ["2026-12-24T22:59:59Z", "2026-12-24T23:00:00Z", "2026-12-24", "2026-12-25"],
+    ["2026-07-24T21:59:59Z", "2026-07-24T22:00:00Z", "2026-07-24", "2026-07-25"],
+  ] as const) {
+    assert.equal(getCafeDateKey(new Date(before), "Europe/Madrid"), previousDay);
+    assert.equal(getCafeDateKey(new Date(after), "Europe/Madrid"), nextDay);
+  }
 });

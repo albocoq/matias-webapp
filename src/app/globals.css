@@ -150,7 +150,7 @@
     background-color: var(--stitch-bg);
     color: var(--stitch-fg);
     min-height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
@@ -260,5 +260,23 @@
 @media (prefers-reduced-motion: reduce) {
   .silvestre-enter {
     animation: none;
+  }
+}
+
+/* Keep the tablet shell aligned with the visible browser viewport. */
+.min-h-screen {
+  min-height: 100dvh;
+}
+
+@layer base {
+  button,
+  a,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]) {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline-offset: 3px;
   }
 }

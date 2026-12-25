@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   createSessionToken,
   isAuthConfigured,
+  getSessionCookieOptions,
   sanitizeNextPath,
   SESSION_MAX_AGE_SECONDS,
   verifyPin,
@@ -78,6 +79,18 @@ describe("auth helpers", () => {
     assert.equal(await verifySessionToken("staff", tampered, now), false);
     assert.equal(await verifySessionToken("staff", undefined, now), false);
     assert.equal(await verifySessionToken("staff", "bad.token", now), false);
+  });
+
+  it("keeps the tablet session across browser restarts until expiry", async () => {
+    const now = Date.UTC(2026, 0, 1, 12);
+    const token = await createSessionToken("staff", now);
+    const cookie = getSessionCookieOptions();
+    assert.equal(cookie.maxAge, 180 * 24 * 60 * 60);
+    assert.equal(cookie.httpOnly, true);
+    assert.equal(cookie.path, "/");
+    assert.equal(await verifySessionToken("staff", token, now + 86400000), true);
+    assert.equal(await verifySessionToken("staff", token, now + cookie.maxAge * 1000), false);
+    assert.equal(getSessionCookieOptions(0).maxAge, 0);
   });
 
   it("rejects unsafe redirect paths", () => {

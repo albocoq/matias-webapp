@@ -26,6 +26,15 @@ export function getLocalDateKey(date: Date = new Date()): LocalDateKey {
   return `${year}-${month}-${day}` as LocalDateKey;
 }
 
+export function getCafeDateKey(date: Date, timeZone: string): LocalDateKey {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date) as LocalDateKey;
+}
+
 export function buildChecklistSessionKey(
   dateKey: LocalDateKey,
   shift: ShiftType,

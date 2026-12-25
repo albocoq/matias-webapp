@@ -9,6 +9,7 @@ import {
 const PUBLIC_EXACT_PATHS = new Set([
   "/manifest.webmanifest",
   "/sw.js",
+  "/offline.html",
   "/robots.txt",
   "/favicon.ico",
 ]);

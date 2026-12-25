@@ -10,6 +10,7 @@ import {
 import { LockIcon } from "@/components/stitch/Icons";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type { OpsDataSnapshot } from "@/types/ops";
 import {
   AdminDirectory,
@@ -20,6 +21,7 @@ import { ChecklistSection } from "./admin/ChecklistSection";
 import { RecipeSection } from "./admin/RecipeSection";
 import { StaffSection } from "./admin/StaffSection";
 import { CalibrationSection } from "./admin/CalibrationSection";
+import { HistorySection } from "./admin/HistorySection";
 import { ResetSection } from "./admin/ResetSection";
 import { secondaryButton, type SaveChange } from "./admin/AdminFields";
 
@@ -32,68 +34,102 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
   const [inlineMove, setInlineMove] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
+  const readVersion = useRef(0);
 
   const loadData = useCallback(async () => {
-    setError(null);
+    const version = ++readVersion.current;
     try {
-      setSnapshot(await getOpsRepository().getSnapshot());
+      const data = await getOpsRepository().getSnapshot();
+      if (version !== readVersion.current) return;
+      setSnapshot(data);
+      setSyncError(null);
     } catch (err) {
-      setError(
+      if (version !== readVersion.current) return;
+      setSyncError(
         err instanceof Error ? err.message : "No se pudieron cargar los datos.",
       );
     }
   }, []);
 
-  useEffect(() => {
-    fetch("/api/auth/admin", { method: "GET" })
-      .then((res) => res.json() as Promise<{ authenticated?: boolean }>)
-      .then((data) => {
-        setAuthenticated(Boolean(data.authenticated));
-      })
-      .catch(() => {
-        setAuthenticated(false);
-      })
-      .finally(() => {
-        setAuthChecked(true);
+  const checkAccess = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/admin", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(20000),
       });
+      if (!response.ok) throw new Error();
+      const data = await response.json() as { authenticated?: boolean };
+      setAuthenticated(Boolean(data.authenticated));
+      setAuthError(null);
+      setAuthChecked(true);
+    } catch {
+      setAuthError("No se pudo verificar la sesión. Comprueba la conexión.");
+    }
   }, []);
 
   useEffect(() => {
-    if (authenticated && section) {
+    if (authChecked) return;
+    return refreshOps(checkAccess);
+  }, [authChecked, checkAccess]);
+
+  useEffect(() => {
+    if (!authenticated || !section || section === "historial") return;
+    if (section === "calibracion") {
+      // The editable calibration form retains its draft until saved or reopened.
       void loadData();
+      return;
     }
+    const stop = refreshOps(async () => {
+      if (!pending.current) await loadData();
+    });
+    return () => {
+      stop();
+      readVersion.current++;
+    };
   }, [authenticated, section, loadData]);
 
   const handleUnlock = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!passcode.trim()) return;
     setAuthError(null);
-    const res = await fetch("/api/auth/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: passcode }),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      setAuthError(body.error || "Código incorrecto.");
-      return;
+    try {
+      const res = await fetch("/api/auth/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: passcode }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setAuthError(body.error || "No se pudo verificar el código.");
+        return;
+      }
+      setPasscode("");
+      setAuthenticated(true);
+    } catch {
+      setAuthError("No se pudo verificar el código. Comprueba la conexión.");
     }
-    setPasscode("");
-    setAuthenticated(true);
   };
 
   const handleLock = async () => {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scope: "admin" }),
-    });
-    setAuthenticated(false);
-    setSnapshot(null);
-    setFeedback(null);
-    window.location.assign("/");
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: "admin" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw new Error();
+      setAuthenticated(false);
+      setSnapshot(null);
+      setFeedback(null);
+      window.location.assign("/");
+    } catch {
+      setError("No se pudo bloquear la administración. Comprueba la conexión e inténtalo de nuevo.");
+    }
   };
 
   const appendDigit = (digit: string) => {
@@ -109,7 +145,7 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
       >
         <AppTopBarSlot title="Administración" backHref="/" />
         <main className="relative z-10 flex-1 flex items-center justify-center p-6 font-body text-body-lg text-on-surface-variant">
-          Verificando acceso...
+          <p role="status">{authError || "Verificando acceso..."}</p>
         </main>
       </div>
     );
@@ -241,6 +277,7 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
   const saveChange: SaveChange = async (operation, message, keepScroll) => {
     if (pending.current) return false;
     pending.current = true;
+    readVersion.current++;
     setSaving(true);
     setInlineMove(Boolean(keepScroll));
     setError(null);
@@ -303,16 +340,16 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
             {feedback}
           </p>
         )}
-        {error && (
+        {(error || syncError) && (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-error/10 px-4 py-3 text-error"
           >
-            {error}
+            {error || syncError}
             <button
               className={secondaryButton}
               type="button"
-              onClick={() => void loadData()}
+              onClick={() => { setError(null); void loadData(); }}
             >
               Volver a cargar datos
             </button>
@@ -320,6 +357,8 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
         )}
         {!section ? (
           <AdminDirectory />
+        ) : section === "historial" ? (
+          <HistorySection />
         ) : snapshot ? (
           <fieldset disabled={saving} aria-busy={saving} className="min-w-0">
             {section === "equipo" && (
@@ -343,6 +382,7 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
             )}
             {section === "calibracion" && (
               <CalibrationSection
+                key={snapshot.calibrationSpec.updatedAt}
                 spec={snapshot.calibrationSpec}
                 saveChange={saveChange}
               />
@@ -355,7 +395,7 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
             )}
           </fieldset>
         ) : (
-          !error && <p role="status">Cargando datos…</p>
+          !error && !syncError && <p role="status">Cargando datos…</p>
         )}
       </main>
     </div>

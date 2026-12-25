@@ -43,6 +43,7 @@ export interface ChecklistItem {
 }
 
 export interface ChecklistStationState {
+  revision?: string;
   responsibleName: string;
   checkedItemIds: string[];
   finalizedAt: string | null;
@@ -59,6 +60,11 @@ export interface ChecklistRun {
 export interface ChecklistRunResolution {
   run: ChecklistRun;
   wasReset: boolean;
+}
+
+export interface ChecklistView extends ChecklistRunResolution {
+  items: ChecklistItem[];
+  staffNames: string[];
 }
 
 export interface RecipeMedia {
@@ -136,3 +142,20 @@ export type EspressoCalibrationSpecInput = Omit<
 export interface AdminAuthStatus {
   authenticated: boolean;
 }
+
+export type HistoryChange =
+  | { kind: "staff"; before: string | null; after: string | null }
+  | { kind: "item"; before: ChecklistItem | null; after: ChecklistItem | null }
+  | { kind: "recipe"; before: RecipeOrPrep | null; after: RecipeOrPrep | null }
+  | { kind: "calibration"; before: EspressoCalibrationSpec; after: EspressoCalibrationSpec }
+  | {
+      kind: "service" | "reset" | "rollover";
+      shift: ShiftType;
+      day: LocalDateKey;
+      station: Station;
+      before: ChecklistStationState;
+      after: ChecklistStationState;
+      tasks: Pick<ChecklistItem, "id" | "title">[];
+    };
+
+export type HistoryEntry = HistoryChange & { at: string };

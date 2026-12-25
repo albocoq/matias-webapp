@@ -6,6 +6,7 @@ import { ArrowForwardIcon } from "@/components/stitch/Icons";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { KITCHEN_CATEGORIES } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type { KitchenCategory, RecipeOrPrep } from "@/types/ops";
 import Image from "next/image";
 
@@ -55,10 +56,11 @@ export function KitchenManualClient() {
 
   useEffect(() => {
     let active = true;
-    repo
+    const stop = refreshOps(() => repo
       .listRecipes()
       .then((list) => {
         if (!active) return;
+        setError(null);
         setRecipes(list.filter((recipe) => recipe.category !== "barra"));
       })
       .catch((err) => {
@@ -69,9 +71,10 @@ export function KitchenManualClient() {
       })
       .finally(() => {
         if (active) setLoading(false);
-      });
+      }));
     return () => {
       active = false;
+      stop();
     };
   }, [repo]);
 

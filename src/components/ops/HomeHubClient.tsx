@@ -11,6 +11,7 @@ import {
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { KITCHEN_CATEGORIES } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type {
   ChecklistItem,
   ChecklistRun,
@@ -136,6 +137,7 @@ export function HomeHubClient() {
     useState<EspressoCalibrationSpec | null>(null);
   const [recipeCount, setRecipeCount] = useState<number | null>(null);
   const [now, setNow] = useState<Date | null>(null);
+  const [syncError, setSyncError] = useState(false);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -150,7 +152,9 @@ export function HomeHubClient() {
       setCierre(computeShiftProgress(items, ciRes.run, "cierre"));
       setCalibration(spec);
       setRecipeCount(recipes.filter((recipe) => recipe.category !== "barra").length);
+      setSyncError(false);
     } catch {
+      setSyncError(true);
     }
   }, [repo]);
 
@@ -162,17 +166,7 @@ export function HomeHubClient() {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    void loadSummary();
-    const handleFocus = () => {
-      setNow(new Date());
-      void loadSummary();
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => {
-      window.removeEventListener("focus", handleFocus);
-    };
-  }, [loadSummary]);
+  useEffect(() => refreshOps(loadSummary), [loadSummary]);
 
   const activeShift = now ? getActiveShift(now) : null;
   const greeting = now ? getGreeting(now) : "Bienvenido";
@@ -218,6 +212,11 @@ export function HomeHubClient() {
         data-route="home"
         className="relative z-10 flex-1 max-w-[1320px] w-full mx-auto px-6 md:px-8 pt-5 pb-6 flex flex-col gap-5"
       >
+        {syncError && (
+          <p role="alert" className="rounded-md bg-error/10 px-4 py-3 text-error">
+            No se pudieron actualizar los datos. Comprueba la conexión.
+          </p>
+        )}
         <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
           <div className="flex items-baseline gap-3.5 min-w-0">
             <h1 className="font-headline italic font-medium text-[1.85rem] md:text-[2.15rem] leading-none tracking-[-0.02em] text-on-surface">

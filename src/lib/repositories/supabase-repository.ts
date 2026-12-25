@@ -1,107 +1,80 @@
+import { getLocalDateKey } from "@/lib/shift-reset";
 import type {
-  ChecklistItem,
-  ChecklistItemInput,
-  ChecklistRun,
-  ChecklistRunResolution,
-  EspressoCalibrationSpec,
-  EspressoCalibrationSpecInput,
-  RecipeCategory,
-  OpsDataSnapshot,
-  RecipeOrPrep,
-  RecipeOrPrepInput,
-  ShiftType,
-  Station,
+  ChecklistItemInput, ChecklistRun, EspressoCalibrationSpecInput, RecipeCategory,
+  RecipeOrPrepInput, ShiftType, Station,
 } from "@/types/ops";
+import { actionRole, type OpsAction } from "./ops-actions";
 import type { OpsRepository } from "./types";
 
-
-function notConfigured(method: string): never {
-  throw new Error(
-    `SupabaseOpsRepository.${method} is not wired yet. Configure Supabase client and tables, or keep NEXT_PUBLIC_DATA_PROVIDER=local.`,
-  );
+async function call<M extends OpsAction>(
+  action: M, payload: object = {},
+): Promise<Awaited<ReturnType<OpsRepository[M]>>> {
+  const url = actionRole[action] === "admin" ? "/api/admin/ops" : "/api/ops";
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ action, payload }),
+    });
+  } catch {
+    throw new Error("No se pudo conectar con el servidor. Comprueba la conexión.");
+  }
+  if (response.status === 401) {
+    const login = new URL("/login", window.location.origin);
+    if (actionRole[action] === "admin") login.searchParams.set("mode", "admin");
+    login.searchParams.set("next", window.location.pathname + window.location.search);
+    window.location.replace(login);
+    throw new Error("La sesión ha caducado. Vuelve a ingresar el código.");
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body || !("data" in body)) {
+    throw new Error(body?.error || "No se pudo completar la operación.");
+  }
+  return body.data;
 }
 
 export class SupabaseOpsRepository implements OpsRepository {
   readonly providerName = "supabase" as const;
 
-  async listStaffNames(): Promise<string[]> {
-    return notConfigured("listStaffNames");
+  listStaffNames() { return call("listStaffNames"); }
+  saveStaffMember(name: string, previousName?: string) {
+    return call("saveStaffMember", { name, previousName });
+  }
+  deleteStaffMember(name: string) { return call("deleteStaffMember", { name }); }
+
+  listChecklistItems(filters?: { shift?: ShiftType; station?: Station }) {
+    return call("listChecklistItems", filters);
+  }
+  saveChecklistItem(input: ChecklistItemInput) { return call("saveChecklistItem", input); }
+  deleteChecklistItem(id: string) { return call("deleteChecklistItem", { id }); }
+
+  getChecklistView(shift: ShiftType) { return call("getChecklistView", { shift }); }
+  getChecklistRun(shift: ShiftType, now?: Date) {
+    return call("getChecklistRun", { shift, dateKey: now ? getLocalDateKey(now) : undefined });
+  }
+  saveChecklistRun(run: ChecklistRun, station?: Station) {
+    return call("saveChecklistRun", { run, station, dateKey: run.dateKey });
+  }
+  resetChecklistRun(shift: ShiftType, now?: Date) {
+    return call("resetChecklistRun", { shift, dateKey: now ? getLocalDateKey(now) : undefined });
+  }
+  resetAllDailyChecklists(now?: Date) {
+    return call("resetAllDailyChecklists", { dateKey: now ? getLocalDateKey(now) : undefined });
   }
 
-  async saveStaffMember(_name: string, _previousName?: string): Promise<string[]> {
-    return notConfigured("saveStaffMember");
-  }
+  listRecipes(category?: RecipeCategory) { return call("listRecipes", { category }); }
+  getRecipeBySlug(slug: string) { return call("getRecipeBySlug", { slug }); }
+  saveRecipe(input: RecipeOrPrepInput) { return call("saveRecipe", input); }
+  deleteRecipe(id: string) { return call("deleteRecipe", { id }); }
 
-  async deleteStaffMember(_name: string): Promise<string[]> {
-    return notConfigured("deleteStaffMember");
+  getCalibrationSpec() { return call("getCalibrationSpec"); }
+  saveCalibrationSpec(input: EspressoCalibrationSpecInput) {
+    return call("saveCalibrationSpec", input);
   }
-
-  async listChecklistItems(_filters?: {
-    shift?: ShiftType;
-    station?: Station;
-  }): Promise<ChecklistItem[]> {
-    return notConfigured("listChecklistItems");
-  }
-
-  async saveChecklistItem(_input: ChecklistItemInput): Promise<ChecklistItem> {
-    return notConfigured("saveChecklistItem");
-  }
-
-  async deleteChecklistItem(_id: string): Promise<void> {
-    return notConfigured("deleteChecklistItem");
-  }
-
-  async getChecklistRun(
-    _shift: ShiftType,
-    _now?: Date,
-  ): Promise<ChecklistRunResolution> {
-    return notConfigured("getChecklistRun");
-  }
-
-  async saveChecklistRun(_run: ChecklistRun): Promise<ChecklistRun> {
-    return notConfigured("saveChecklistRun");
-  }
-
-  async resetChecklistRun(
-    _shift: ShiftType,
-    _now?: Date,
-  ): Promise<ChecklistRun> {
-    return notConfigured("resetChecklistRun");
-  }
-
-  async resetAllDailyChecklists(
-    _now?: Date,
-  ): Promise<Record<ShiftType, ChecklistRun>> {
-    return notConfigured("resetAllDailyChecklists");
-  }
-
-  async listRecipes(_category?: RecipeCategory): Promise<RecipeOrPrep[]> {
-    return notConfigured("listRecipes");
-  }
-
-  async getRecipeBySlug(_slug: string): Promise<RecipeOrPrep | null> {
-    return notConfigured("getRecipeBySlug");
-  }
-
-  async saveRecipe(_input: RecipeOrPrepInput): Promise<RecipeOrPrep> {
-    return notConfigured("saveRecipe");
-  }
-
-  async deleteRecipe(_id: string): Promise<void> {
-    return notConfigured("deleteRecipe");
-  }
-
-  async getCalibrationSpec(): Promise<EspressoCalibrationSpec> {
-    return notConfigured("getCalibrationSpec");
-  }
-
-  async saveCalibrationSpec(
-    _input: EspressoCalibrationSpecInput,
-  ): Promise<EspressoCalibrationSpec> {
-    return notConfigured("saveCalibrationSpec");
-  }
-
-  async getSnapshot(_now?: Date): Promise<OpsDataSnapshot> {
-    return notConfigured("getSnapshot");
-  }
+  listHistory(start: string, end: string) { return call("listHistory", { start, end }); }
+  getSnapshot(now?: Date) { return call("getSnapshot", { dateKey: now ? getLocalDateKey(now) : undefined }); }
 }

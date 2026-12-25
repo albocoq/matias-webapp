@@ -13,5 +13,5 @@ export default async function ChecklistPage({ params }: ChecklistPageProps) {
     notFound();
   }
 
-  return <ChecklistClient shift={shift} />;
+  return <ChecklistClient key={shift} shift={shift} />;
 }

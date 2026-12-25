@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBackIcon, CheckIcon } from "@/components/stitch/Icons";
 import {
   AppTopBarSlot,
@@ -10,6 +10,7 @@ import {
 } from "@/components/stitch/ShellSlots";
 import { KITCHEN_CATEGORIES } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type { RecipeCategory, RecipeOrPrep } from "@/types/ops";
 
 const CATEGORY_FALLBACK_IMAGE: Record<RecipeCategory, string> = {
@@ -27,6 +28,7 @@ export interface RecipeDetailClientProps {
 export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
   const repo = useMemo(() => getOpsRepository(), []);
   const [recipe, setRecipe] = useState<RecipeOrPrep | null>(null);
+  const lastSteps = useRef<string | null>(null);
   const [doneSteps, setDoneSteps] = useState<Set<number>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,10 +36,17 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
   useEffect(() => {
     let active = true;
     setDoneSteps(new Set());
-    repo
+    lastSteps.current = null;
+    const stop = refreshOps(() => repo
       .getRecipeBySlug(slug)
       .then((found) => {
         if (!active) return;
+        setError(null);
+        const steps = JSON.stringify(found?.steps ?? []);
+        if (lastSteps.current !== steps) {
+          setDoneSteps(new Set());
+          lastSteps.current = steps;
+        }
         setRecipe(found);
       })
       .catch((err) => {
@@ -48,9 +57,10 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
       })
       .finally(() => {
         if (active) setLoading(false);
-      });
+      }));
     return () => {
       active = false;
+      stop();
     };
   }, [repo, slug]);
 
@@ -98,6 +108,8 @@ export function RecipeDetailClient({ slug }: RecipeDetailClientProps) {
           <div className="silvestre-card-light flex-1 rounded-[18px] border border-outline-variant p-8 flex items-center justify-center font-body text-body-lg text-on-surface-variant">
             Cargando ficha...
           </div>
+        ) : !recipe && error ? (
+          <p role="status">Se volverá a intentar al recuperar la conexión.</p>
         ) : !recipe ? (
           <section
             data-slot="recipe-not-found"

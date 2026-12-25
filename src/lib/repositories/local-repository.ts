@@ -9,6 +9,8 @@ import {
   resolveChecklistRun,
 } from "@/lib/shift-reset";
 import type {
+  HistoryEntry,
+  HistoryChange,
   ChecklistItem,
   ChecklistItemInput,
   ChecklistRun,
@@ -28,6 +30,7 @@ const STORAGE_KEY = "mati_cafe_ops_v1";
 
 interface LocalStoreState {
   version: 1 | 2;
+  history?: HistoryEntry[];
   staffNames: string[];
   checklistItems: ChecklistItem[];
   recipes: RecipeOrPrep[];
@@ -119,6 +122,34 @@ function writeStore(next: LocalStoreState, requirePersistence = false): void {
   }
 }
 
+function commit(store: LocalStoreState, changes: HistoryChange[], now = new Date()) {
+  const at = now.toISOString();
+  const entries = changes.filter(change =>
+    change.kind === "reset" || change.kind === "rollover" ||
+    JSON.stringify(change.before) !== JSON.stringify(change.after)
+  ).map(change => ({ ...change, at }));
+  writeStore({ ...store, history: [...entries, ...(store.history ?? [])] }, true);
+}
+
+function saveRuns(store: LocalStoreState, updates: ChecklistRun[], kind: "service" | "reset" | "rollover", now: Date) {
+  const checklistRuns = { ...store.checklistRuns };
+  const changes: HistoryChange[] = [];
+  for (const run of updates) {
+    const previous = checklistRuns[run.shift];
+    for (const station of ["barra", "cocina"] as const) {
+      const before = previous.stations[station];
+      const after = run.stations[station];
+      if (kind === "service" && JSON.stringify(before) === JSON.stringify(after)) continue;
+      const tasks = store.checklistItems
+        .filter(item => item.shift === run.shift && item.station === station)
+        .sort((a,b) => a.order - b.order).map(({ id, title }) => ({ id, title }));
+      changes.push({kind, before, after, station, shift: run.shift, day: previous.dateKey, tasks});
+    }
+    checklistRuns[run.shift] = run;
+  }
+  commit({ ...store, checklistRuns }, changes, now);
+}
+
 function generateId(prefix: string): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -148,14 +179,14 @@ export class LocalOpsRepository implements OpsRepository {
     const staffNames = previousName === undefined
       ? [...store.staffNames, trimmed]
       : store.staffNames.map((member) => member === previousName ? trimmed : member);
-    writeStore({ ...store, staffNames });
+    commit({ ...store, staffNames }, [{ kind: "staff", before: previousName ?? null, after: trimmed }]);
     return [...staffNames];
   }
 
   async deleteStaffMember(name: string): Promise<string[]> {
     const store = readStore();
     const staffNames = store.staffNames.filter((member) => member !== name);
-    writeStore({ ...store, staffNames });
+    if (staffNames.length !== store.staffNames.length) commit({ ...store, staffNames }, [{ kind: "staff", before: name, after: null }]);
     return [...staffNames];
   }
 
@@ -194,7 +225,7 @@ export class LocalOpsRepository implements OpsRepository {
       sameList(item) && item.order >= saved.order ? { ...item, order: item.order + 1 } : item
     );
     checklistItems.push(saved);
-    writeStore({ ...store, checklistItems }, true);
+    commit({ ...store, checklistItems }, [{ kind: "item", before: store.checklistItems.find(item => item.id === id) ?? null, after: saved }]);
     return saved;
   }
 
@@ -237,7 +268,16 @@ export class LocalOpsRepository implements OpsRepository {
         },
       },
     };
-    writeStore({ ...store, checklistItems, checklistRuns });
+    commit({ ...store, checklistItems, checklistRuns }, [{ kind: "item", before: store.checklistItems.find(item => item.id === id) ?? null, after: null }]);
+  }
+
+  async getChecklistView(shift: ShiftType) {
+    const resolution = await this.getChecklistRun(shift);
+    return {
+      ...resolution,
+      items: await this.listChecklistItems({ shift }),
+      staffNames: await this.listStaffNames(),
+    };
   }
 
   async getChecklistRun(
@@ -247,27 +287,24 @@ export class LocalOpsRepository implements OpsRepository {
     const store = readStore(now);
     const resolution = resolveChecklistRun(store.checklistRuns[shift], shift, now);
     if (resolution.wasReset) {
-      writeStore({
-        ...store,
-        checklistRuns: {
-          ...store.checklistRuns,
-          [shift]: resolution.run,
-        },
-      });
+      saveRuns(store, [resolution.run], "rollover", now);
     }
     return resolution;
   }
 
-  async saveChecklistRun(run: ChecklistRun): Promise<ChecklistRun> {
-    const store = readStore();
-    writeStore({
-      ...store,
-      checklistRuns: {
-        ...store.checklistRuns,
-        [run.shift]: run,
-      },
-    });
-    return run;
+  async saveChecklistRun(run: ChecklistRun, station?: Station): Promise<ChecklistRun> {
+    const now = new Date();
+    const store = readStore(now);
+    const current = resolveChecklistRun(store.checklistRuns[run.shift], run.shift, now);
+    if (run.sessionKey !== current.run.sessionKey || current.wasReset) {
+      throw new Error("El turno ha cambiado. Vuelve a cargar el checklist.");
+    }
+    const next = station ? {
+      ...run,
+      stations: { ...current.run.stations, [station]: run.stations[station] },
+    } : run;
+    saveRuns(store, [next], "service", now);
+    return next;
   }
 
   async resetChecklistRun(
@@ -276,13 +313,7 @@ export class LocalOpsRepository implements OpsRepository {
   ): Promise<ChecklistRun> {
     const store = readStore(now);
     const fresh = createEmptyChecklistRun(shift, now);
-    writeStore({
-      ...store,
-      checklistRuns: {
-        ...store.checklistRuns,
-        [shift]: fresh,
-      },
-    });
+    saveRuns(store, [fresh], "reset", now);
     return fresh;
   }
 
@@ -294,7 +325,7 @@ export class LocalOpsRepository implements OpsRepository {
       apertura: createEmptyChecklistRun("apertura", now),
       cierre: createEmptyChecklistRun("cierre", now),
     };
-    writeStore({ ...store, checklistRuns });
+    saveRuns(store, Object.values(checklistRuns), "reset", now);
     return checklistRuns;
   }
 
@@ -338,16 +369,13 @@ export class LocalOpsRepository implements OpsRepository {
       recipes.push(saved);
     }
 
-    writeStore({ ...store, recipes }, true);
+    commit({ ...store, recipes }, [{kind: "recipe", before: store.recipes[existingIndex] ?? null, after: saved}]);
     return saved;
   }
 
   async deleteRecipe(id: string): Promise<void> {
     const store = readStore();
-    writeStore({
-      ...store,
-      recipes: store.recipes.filter((recipe) => recipe.id !== id),
-    }, true);
+    commit({ ...store, recipes: store.recipes.filter(recipe => recipe.id !== id) }, [{kind: "recipe", before: store.recipes.find(recipe => recipe.id === id) ?? null, after: null}]);
   }
 
   async getCalibrationSpec(): Promise<EspressoCalibrationSpec> {
@@ -363,8 +391,12 @@ export class LocalOpsRepository implements OpsRepository {
       ...input,
       updatedAt: new Date().toISOString(),
     };
-    writeStore({ ...store, calibrationSpec: saved });
+    commit({ ...store, calibrationSpec: saved }, [{kind: "calibration", before: store.calibrationSpec, after: saved}]);
     return saved;
+  }
+
+  async listHistory(start: string, end: string): Promise<HistoryEntry[]> {
+    return (readStore().history ?? []).filter(entry => entry.at >= start && entry.at < end);
   }
 
   async getSnapshot(now: Date = new Date()): Promise<OpsDataSnapshot> {
@@ -373,13 +405,7 @@ export class LocalOpsRepository implements OpsRepository {
     const cierre = resolveChecklistRun(store.checklistRuns.cierre, "cierre", now);
 
     if (apertura.wasReset || cierre.wasReset) {
-      writeStore({
-        ...store,
-        checklistRuns: {
-          apertura: apertura.run,
-          cierre: cierre.run,
-        },
-      });
+      saveRuns(store, [apertura, cierre].filter(result => result.wasReset).map(result => result.run), "rollover", now);
     }
 
     return {

@@ -1,8 +1,10 @@
 import type {
+  HistoryEntry,
   ChecklistItem,
   ChecklistItemInput,
   ChecklistRun,
   ChecklistRunResolution,
+  ChecklistView,
   EspressoCalibrationSpec,
   EspressoCalibrationSpecInput,
   RecipeCategory,
@@ -27,8 +29,9 @@ export interface OpsRepository {
   saveChecklistItem(input: ChecklistItemInput): Promise<ChecklistItem>;
   deleteChecklistItem(id: string): Promise<void>;
 
+  getChecklistView(shift: ShiftType): Promise<ChecklistView>;
   getChecklistRun(shift: ShiftType, now?: Date): Promise<ChecklistRunResolution>;
-  saveChecklistRun(run: ChecklistRun): Promise<ChecklistRun>;
+  saveChecklistRun(run: ChecklistRun, station?: Station): Promise<ChecklistRun>;
   resetChecklistRun(shift: ShiftType, now?: Date): Promise<ChecklistRun>;
   resetAllDailyChecklists(now?: Date): Promise<Record<ShiftType, ChecklistRun>>;
 
@@ -42,5 +45,6 @@ export interface OpsRepository {
     input: EspressoCalibrationSpecInput,
   ): Promise<EspressoCalibrationSpec>;
 
+  listHistory(start: string, end: string): Promise<HistoryEntry[]>;
   getSnapshot(now?: Date): Promise<OpsDataSnapshot>;
 }

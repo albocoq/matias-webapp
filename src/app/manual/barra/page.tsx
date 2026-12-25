@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import type { RecipeOrPrep } from "@/types/ops";
 
 function BarThumbnail({ url }: { url: string | null }) {
@@ -29,11 +30,11 @@ export default function BarManualPage() {
 
   useEffect(() => {
     let active = true;
-    getOpsRepository().listRecipes("barra").then(
-      (list) => { if (active) setRecipes(list); },
+    const stop = refreshOps(() => getOpsRepository().listRecipes("barra").then(
+      (list) => { if (active) { setRecipes(list); setError(false); } },
       () => { if (active) setError(true); },
-    );
-    return () => { active = false; };
+    ));
+    return () => { active = false; stop(); };
   }, []);
 
   return (

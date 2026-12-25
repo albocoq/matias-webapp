@@ -30,7 +30,7 @@ export function AppTopBarSlot({
   return (
     <header
       data-slot="app-top-bar"
-      className="relative z-20 bg-espresso text-on-primary border-b border-on-primary/10 px-6 md:px-8 py-2.5 min-h-[68px] flex items-center shadow-[0_6px_24px_-12px_rgba(26,24,22,0.55)]"
+      className="sticky top-0 z-20 bg-espresso text-on-primary border-b border-on-primary/10 px-6 md:px-8 py-2.5 min-h-[68px] flex items-center shadow-[0_6px_24px_-12px_rgba(26,24,22,0.55)]"
       style={{
         backgroundImage:
           "linear-gradient(180deg, rgba(88,55,51,0.22) 0%, rgba(26,24,22,0) 100%)",
@@ -43,7 +43,7 @@ export function AppTopBarSlot({
         <div className="flex items-center gap-3.5 min-w-0">
           <Link
             href="/"
-            className="group inline-flex items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-caramel rounded-full"
+            className="group inline-flex min-h-12 items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-caramel rounded-full"
           >
             <span className="w-9 h-9 rounded-full border border-caramel/40 bg-roast/40 text-caramel flex items-center justify-center shrink-0 transition-colors duration-state-change ease-state-change group-hover:border-caramel group-hover:bg-caramel/15">
               <SilvestreMark className="w-[18px] h-[18px]" />

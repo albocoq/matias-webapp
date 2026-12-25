@@ -55,6 +55,7 @@ export function LoginClient({ mode, nextPath }: LoginClientProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pin }),
+        signal: AbortSignal.timeout(20000),
       });
 
       const payload = (await response.json().catch(() => ({}))) as {
@@ -63,8 +64,8 @@ export function LoginClient({ mode, nextPath }: LoginClientProps) {
       };
 
       if (!response.ok || !payload.authenticated) {
-        setPin("");
-        setError(payload.error || "Código incorrecto. Intentá nuevamente.");
+        if (response.status === 401) setPin("");
+        setError(payload.error || "No se pudo validar el código. Intentá nuevamente.");
         return;
       }
 
@@ -109,7 +110,6 @@ export function LoginClient({ mode, nextPath }: LoginClientProps) {
               type="password"
               inputMode="numeric"
               autoComplete="one-time-code"
-              autoFocus
               value={pin}
               onChange={(event) => {
                 setError(null);

@@ -38,6 +38,11 @@ const sections = {
     icon: GaugeIcon,
     image: "/images/espresso_extraction.jpg",
   },
+  historial: {
+    label: "Historial",
+    detail: "Actividad de los turnos y cambios de administración",
+    icon: MenuBookIcon,
+  },
   reinicio: {
     label: "Reinicio de turnos",
     detail: "Restablecer las listas de la jornada",
@@ -70,7 +75,11 @@ const groups = [
     items: ["barra", "cocina", "calibracion"],
     layout: "md:grid-cols-3",
   },
-  { title: "Mantenimiento", items: ["reinicio"], layout: "" },
+  {
+    title: "Seguimiento y mantenimiento",
+    items: ["historial", "reinicio"],
+    layout: "sm:grid-cols-2",
+  },
 ] as const;
 
 export function AdminDirectory() {

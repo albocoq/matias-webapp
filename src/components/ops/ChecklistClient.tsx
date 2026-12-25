@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircleIcon,
   CheckIcon,
@@ -13,9 +13,9 @@ import {
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { SHIFT_LABELS, STATIONS } from "@/data/seed";
 import { getOpsRepository } from "@/lib/repositories";
+import { refreshOps } from "@/lib/repositories/refresh";
 import {
   finalizeStationChecklist,
-  getMsUntilNextLocalMidnight,
   getStationCompletionSummary,
   setStationResponsibleName,
   toggleChecklistItem,
@@ -40,70 +40,64 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
   const [resetNotice, setResetNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const saving = useRef(false);
+  const readVersion = useRef(0);
+  const lastDate = useRef<string | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const loadChecklist = useCallback(async () => {
+    if (saving.current) return;
+    const version = ++readVersion.current;
     try {
-      setError(null);
-      const [loadedItems, resolution, names] = await Promise.all([
-        repo.listChecklistItems({ shift }),
-        repo.getChecklistRun(shift),
-        repo.listStaffNames(),
-      ]);
-      setStaffNames(names);
-      setItems(loadedItems);
+      const resolution = await repo.getChecklistView(shift);
+      if (version !== readVersion.current || saving.current) return;
+      setStaffNames(resolution.staffNames);
+      setItems(resolution.items);
       setRun(resolution.run);
-      if (resolution.wasReset) {
+      setError(null);
+      if (resolution.wasReset || (lastDate.current && lastDate.current !== resolution.run.dateKey)) {
         setResetNotice(true);
       }
+      lastDate.current = resolution.run.dateKey;
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Error al cargar el checklist.",
-      );
+      if (version !== readVersion.current) return;
+      setError(err instanceof Error ? err.message : "Error al cargar el checklist.");
     } finally {
-      setLoading(false);
+      if (version === readVersion.current) setLoading(false);
     }
   }, [repo, shift]);
 
   useEffect(() => {
-    void loadChecklist();
-  }, [loadChecklist]);
-
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void loadChecklist();
-      }
-    };
-    const handleFocus = () => {
-      void loadChecklist();
-    };
-
-    document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("focus", handleFocus);
-
-    const timer = window.setTimeout(() => {
-      void loadChecklist();
-    }, getMsUntilNextLocalMidnight());
-
+    const stop = refreshOps(loadChecklist);
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("focus", handleFocus);
-      window.clearTimeout(timer);
+      stop();
+      readVersion.current++;
     };
-  }, [loadChecklist, run?.dateKey]);
+  }, [loadChecklist]);
 
   const persistRun = useCallback(
     async (nextRun: ChecklistRun) => {
-      setRun(nextRun);
+      if (saving.current || error) return;
+      saving.current = true;
+      readVersion.current++;
+      setWriteError(null);
+      setIsSaving(true);
+      setError(null);
       try {
-        await repo.saveChecklistRun(nextRun);
+        setRun(await repo.saveChecklistRun(nextRun, station));
       } catch (err) {
-        setError(
+        saving.current = false;
+        await loadChecklist();
+        setWriteError(
           err instanceof Error ? err.message : "No se pudo guardar el progreso.",
         );
+      } finally {
+        saving.current = false;
+        setIsSaving(false);
       }
     },
-    [repo],
+    [repo, station, loadChecklist, error],
   );
 
   const stationItems = useMemo(
@@ -253,13 +247,13 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
           </aside>
         ) : null}
 
-        {error ? (
+        {error || writeError ? (
           <aside
             role="alert"
             data-slot="error-banner"
             className="rounded-[14px] border border-error/30 border-l-[3px] border-l-error bg-error/10 text-error px-4 py-3 font-body text-body-md"
           >
-            {error}
+            {error || writeError}
           </aside>
         ) : null}
 
@@ -329,7 +323,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               <select
                 id="responsible-name"
                 value={stationState?.responsibleName ?? ""}
-                disabled={!stationState || staffNames.length === 0}
+                disabled={isSaving || Boolean(error) || !stationState || staffNames.length === 0}
                 onChange={(event) => handleResponsibleChange(event.target.value)}
                 className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-full border border-outline bg-surface-low text-on-surface font-body text-body-lg shadow-[0_4px_14px_-12px_rgba(26,24,22,0.2)] transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-tertiary/25 disabled:opacity-60"
               >
@@ -371,7 +365,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
             data-slot="loading-state"
             className="silvestre-card-light flex-1 rounded-[18px] border border-outline-variant p-8 flex items-center justify-center font-body text-body-lg text-on-surface-variant"
           >
-            Cargando checklist...
+            {error ? "Checklist no disponible. Se volverá a intentar al recuperar la conexión." : "Cargando checklist..."}
           </div>
         ) : (
           <>
@@ -416,6 +410,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
                       >
                         <button
                           type="button"
+                          disabled={isSaving || Boolean(error)}
                           role="checkbox"
                           aria-checked={checked}
                           onClick={() => handleToggleItem(item.id)}
@@ -482,7 +477,7 @@ export function ChecklistClient({ shift }: ChecklistClientProps) {
               <button
                 type="button"
                 disabled={
-                  !summary.canFinalize || Boolean(stationState.finalizedAt)
+                  isSaving || Boolean(error) || !summary.canFinalize || Boolean(stationState.finalizedAt)
                 }
                 onClick={handleFinalize}
                 className={`w-full inline-flex items-center justify-center gap-3 min-h-[58px] px-6 py-3 rounded-full font-headline font-semibold text-[1.28rem] tracking-[-0.01em] transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99] disabled:cursor-not-allowed ${
