@@ -34,114 +34,35 @@ export const HOME_MODULES: readonly HomeModule[] = [
 
 export { KITCHEN_CATEGORIES, SHIFT_LABELS, STATIONS } from "../lib/ops-catalog.ts";
 
+export const SEED_STAFF_NAMES = ["Persona de ejemplo"];
+
 export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
   {
     id: "ap-barra-1",
     shift: "apertura",
     station: "barra",
-    title: "Encender máquina de espresso y verificar temperatura de caldera",
+    title: "Ejemplo: Encender máquina de espresso y verificar temperatura de caldera",
     notes: "Confirmar estabilidad en 93 °C antes de purgar grupos.",
     order: 1,
     required: true,
-  },
-  {
-    id: "ap-barra-2",
-    shift: "apertura",
-    station: "barra",
-    title: "Purgar grupos, lanzas de vapor y revisar presión",
-    order: 2,
-    required: true,
-  },
-  {
-    id: "ap-barra-3",
-    shift: "apertura",
-    station: "barra",
-    title: "Calibrar molino de espresso según especificación vigente",
-    notes: "Ver /calibracion para dosis, rendimiento y tiempo objetivo.",
-    order: 3,
-    required: true,
-  },
-  {
-    id: "ap-barra-4",
-    shift: "apertura",
-    station: "barra",
-    title: "Reponer leche entera, bebidas vegetales y hielo",
-    order: 4,
-    required: true,
-  },
-  {
-    id: "ap-barra-5",
-    shift: "apertura",
-    station: "barra",
-    title: "Verificar vajilla, vasos para llevar y zona de despacho",
-    order: 5,
-    required: false,
   },
 
   {
     id: "ap-cocina-1",
     shift: "apertura",
     station: "cocina",
-    title: "Registrar temperatura de cámaras y congeladores",
+    title: "Ejemplo: Registrar temperatura de cámaras y congeladores",
     notes: "Cámaras <= 4 °C, congelador <= -18 °C.",
     order: 1,
     required: true,
-  },
-  {
-    id: "ap-cocina-2",
-    shift: "apertura",
-    station: "cocina",
-    title: "Encender plancha, horno y revisar extracción",
-    order: 2,
-    required: true,
-  },
-  {
-    id: "ap-cocina-3",
-    shift: "apertura",
-    station: "cocina",
-    title: "Revisar mise en place y caducidades FIFO del día",
-    order: 3,
-    required: true,
-  },
-  {
-    id: "ap-cocina-4",
-    shift: "apertura",
-    station: "cocina",
-    title: "Montar tablas, cuchillos y estación de emplatado",
-    order: 4,
-    required: false,
   },
 
   {
     id: "ci-barra-1",
     shift: "cierre",
     station: "barra",
-    title: "Realizar retrolavado químico de grupos con detergente",
+    title: "Ejemplo: Realizar retrolavado químico de grupos con detergente",
     order: 1,
-    required: true,
-  },
-  {
-    id: "ci-barra-2",
-    shift: "cierre",
-    station: "barra",
-    title: "Limpiar y purgar lanzas de vapor, bandejas y portafiltros",
-    order: 2,
-    required: true,
-  },
-  {
-    id: "ci-barra-3",
-    shift: "cierre",
-    station: "barra",
-    title: "Vaciar y limpiar tolva del molino según protocolo",
-    order: 3,
-    required: true,
-  },
-  {
-    id: "ci-barra-4",
-    shift: "cierre",
-    station: "barra",
-    title: "Desinfectar barra, nevera de leche y cerrar caja",
-    order: 4,
     required: true,
   },
 
@@ -149,33 +70,8 @@ export const SEED_CHECKLIST_ITEMS: ChecklistItem[] = [
     id: "ci-cocina-1",
     shift: "cierre",
     station: "cocina",
-    title: "Apagar plancha, horno y verificar llaves de gas",
+    title: "Ejemplo: Apagar plancha, horno y verificar llaves de gas",
     order: 1,
-    required: true,
-  },
-  {
-    id: "ci-cocina-2",
-    shift: "cierre",
-    station: "cocina",
-    title: "Etiquetar, filmar y guardar producciones en cámara",
-    notes: "Indicar producto, fecha y responsable.",
-    order: 2,
-    required: true,
-  },
-  {
-    id: "ci-cocina-3",
-    shift: "cierre",
-    station: "cocina",
-    title: "Limpiar y desinfectar superficies, campana y fregadero",
-    order: 3,
-    required: true,
-  },
-  {
-    id: "ci-cocina-4",
-    shift: "cierre",
-    station: "cocina",
-    title: "Retirar residuos y dejar trapos/utensilios en lavado",
-    order: 4,
     required: true,
   },
 ];
@@ -184,7 +80,7 @@ export const BAR_RECIPES: RecipeOrPrep[] = [
   {
     id: "rec-barra-flat-white",
     slug: "flat-white",
-    title: "Flat white",
+    title: "Ejemplo: Flat white",
     category: "barra",
     summary: "Espresso doble con leche y una capa fina de microespuma.",
     media: { url: "/images/flat_white.jpg", alt: "Flat white" },
@@ -197,22 +93,7 @@ export const BAR_RECIPES: RecipeOrPrep[] = [
       "Texturizar la leche hasta obtener una microespuma fina.",
       "Verter la leche sobre el espresso y servir.",
     ],
-    statusNote: { label: "Referencia", body: "Ajustar a la receta de la casa.", updatedAt: "2026-12-24" },
-    updatedAt: "2026-12-24",
-  },
-  {
-    id: "rec-barra-americano",
-    slug: "americano",
-    title: "Americano",
-    category: "barra",
-    summary: "Café largo de espresso doble y agua caliente.",
-    media: { url: null, alt: "Café americano" },
-    ingredients: [
-      { id: "espresso", name: "Espresso doble", quantity: "1", unit: "ud" },
-      { id: "agua", name: "Agua caliente", quantity: "120", unit: "ml" },
-    ],
-    steps: ["Servir el agua caliente en la taza.", "Añadir el espresso recién extraído."],
-    statusNote: { label: "Referencia", body: "Ajustar a la receta de la casa.", updatedAt: "2026-12-24" },
+    statusNote: { label: "Ejemplo", body: "Adapta esta ficha a la receta de la casa.", updatedAt: "2026-12-24" },
     updatedAt: "2026-12-24",
   },
 ];
@@ -222,7 +103,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
   {
     id: "rec-tostada-aguacate",
     slug: "tostada-aguacate",
-    title: "Tostada de aguacate y huevo poché",
+    title: "Ejemplo: Tostada de aguacate y huevo poché",
     category: "recetas-y-emplatado",
     summary: "Pan de masa madre tostado, crema de aguacate, huevo poché y semillas.",
     media: {
@@ -244,7 +125,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
       "Extender el aguacate de forma uniforme, colocar el huevo y terminar con semillas.",
     ],
     statusNote: {
-      label: "Vigente",
+      label: "Ejemplo",
       body: "Ajustar acidez con lima según lote de aguacate semanal.",
       updatedAt: "2026-12-24T00:00:00.000Z",
     },
@@ -253,7 +134,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
   {
     id: "rec-mise-brunch",
     slug: "mise-en-place-brunch",
-    title: "Mise en place de estación de brunch",
+    title: "Ejemplo: Mise en place de estación de brunch",
     category: "mise-en-place",
     summary: "Cantidades mínimas de partida antes de las 08:30.",
     media: {
@@ -274,7 +155,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
       "Confirmar reposición de servilletas, papel film y guantes.",
     ],
     statusNote: {
-      label: "Revisar fin de semana",
+      label: "Ejemplo",
       body: "Duplicar volumen de pan y huevos los sábados y domingos.",
       updatedAt: "2026-12-24T00:00:00.000Z",
     },
@@ -283,7 +164,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
   {
     id: "rec-salsa-holandesa",
     slug: "salsa-holandesa",
-    title: "Salsa holandesa base",
+    title: "Ejemplo: Salsa holandesa base",
     category: "elaboraciones",
     summary: "Emulsión tibia de yema y mantequilla clarificada para servicio.",
     media: {
@@ -304,7 +185,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
       "Mantener tibia durante el servicio y desechar al finalizar la jornada.",
     ],
     statusNote: {
-      label: "Control de temperatura",
+      label: "Ejemplo",
       body: "No reutilizar de un día para otro. Mantener entre 55 y 60 °C.",
       updatedAt: "2026-12-24T00:00:00.000Z",
     },
@@ -313,7 +194,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
   {
     id: "rec-limpieza-plancha",
     slug: "protocolo-limpieza-plancha",
-    title: "Protocolo de limpieza de plancha",
+    title: "Ejemplo: Protocolo de limpieza de plancha",
     category: "limpieza-y-procedimientos",
     summary: "Secuencia segura de desengrasado y secado al cierre de cocina.",
     media: {
@@ -333,7 +214,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
       "Secar por completo y aplicar una película fina de aceite neutro para proteger la superficie.",
     ],
     statusNote: {
-      label: "Seguridad",
+      label: "Ejemplo",
       body: "Usar guantes resistentes al calor durante todo el procedimiento.",
       updatedAt: "2026-12-24T00:00:00.000Z",
     },
@@ -343,7 +224,7 @@ export const SEED_RECIPES: RecipeOrPrep[] = [
 
 export const SEED_CALIBRATION_SPEC: EspressoCalibrationSpec = {
   id: "default-espresso",
-  name: "Espresso casa — blend principal",
+  name: "Ejemplo: Espresso casa — blend principal",
   coffeeOrigin: "Brasil / Colombia (lavado + natural)",
   ratio: "1 : 2.0",
   metrics: [
@@ -383,6 +264,6 @@ export const SEED_CALIBRATION_SPEC: EspressoCalibrationSpec = {
     "Extraer sobre báscula deteniendo en 37 g; confirmar rango de 26–30 s.",
     "Probar el shot de apertura y ajustar molienda si hay subextracción o sobreextracción.",
   ],
-  notes: "Si la humedad ambiental supera el 65%, revisar primero el tiempo antes de tocar la dosis.",
+  notes: "Valores de ejemplo. Adapta la calibración al café y al equipo de la casa. Si la humedad ambiental supera el 65%, revisar primero el tiempo antes de tocar la dosis.",
   updatedAt: "2026-12-24T00:00:00.000Z",
 };

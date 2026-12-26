@@ -116,8 +116,9 @@ catalog, staff and daily resets.
 3. Restart the dev server or rebuild the production deployment. Both tablets
    must use the same deployment. The service date is calculated on the server
    using the fixed Europe/Madrid timezone.
-4. Sign in as admin and add staff names under Equipo. The seed contains no team
-   members. Existing tablet-local edits are not automatically imported.
+4. Sign in as admin and customize the example team member, checklist tasks,
+   recipe cards and espresso calibration. Existing tablet-local edits are not
+   automatically imported.
 
 Local development mode remains available using `NEXT_PUBLIC_DATA_PROVIDER=local`.
 Supabase mode requires network access. Visible staff screens refresh every five

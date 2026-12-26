@@ -3,6 +3,7 @@ import {
   SEED_CALIBRATION_SPEC,
   SEED_CHECKLIST_ITEMS,
   SEED_RECIPES,
+  SEED_STAFF_NAMES,
 } from "../../data/seed.ts";
 import {
   createEmptyChecklistRun,
@@ -56,7 +57,7 @@ function numberChecklistItems(items: ChecklistItem[]): ChecklistItem[] {
 function createSeedStore(now: Date = new Date()): LocalStoreState {
   return {
     version: 2,
-    staffNames: [],
+    staffNames: [...SEED_STAFF_NAMES],
     checklistItems: structuredClone(SEED_CHECKLIST_ITEMS),
     recipes: structuredClone(SEED_RECIPES),
     calibrationSpec: structuredClone(SEED_CALIBRATION_SPEC),
