@@ -6,9 +6,18 @@ import "./globals.css";
 const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+  style: "normal",
   variable: "--font-playfair-display",
   display: "swap",
+});
+
+const playfairDisplayItalic = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: "italic",
+  variable: "--font-playfair-display-italic",
+  display: "swap",
+  preload: false,
 });
 
 const raleway = Raleway({
@@ -22,6 +31,7 @@ const sourceCodePro = Source_Code_Pro({
   subsets: ["latin"],
   weight: ["600"],
   variable: "--font-source-code-pro",
+  preload: false,
   display: "swap",
 });
 
@@ -54,7 +64,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${playfairDisplay.variable} ${raleway.variable} ${sourceCodePro.variable}`}
+      className={`${playfairDisplay.variable} ${playfairDisplayItalic.variable} ${raleway.variable} ${sourceCodePro.variable}`}
     >
       <body className="min-h-screen bg-surface text-on-surface font-body flex flex-col">
         <ServiceWorkerRegistrar />

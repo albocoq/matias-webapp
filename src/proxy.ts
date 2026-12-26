@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
     if (!ok) {
       return NextResponse.json(
         { authenticated: false, error: "Acceso denegado.", code: "AUTH_REQUIRED" },
-        { status: 401 },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
       );
     }
     return NextResponse.next();
@@ -80,7 +80,7 @@ export async function proxy(request: NextRequest) {
     if (!ok) {
       return NextResponse.json(
         { authenticated: false, error: "Acceso denegado.", code: "AUTH_REQUIRED" },
-        { status: 401 },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
       );
     }
     return NextResponse.next();

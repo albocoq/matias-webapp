@@ -20,7 +20,7 @@ import type {
   ShiftType,
   Station,
 } from "@/types/ops";
-import Image from "next/image";
+import { OpsImage } from "./OpsImage";
 
 interface StationProgress {
   done: number;
@@ -222,7 +222,7 @@ export function HomeHubClient() {
         )}
         <header className="silvestre-enter flex flex-wrap items-end justify-between gap-4 pb-3 border-b border-outline-variant/80">
           <div className="flex items-baseline gap-3.5 min-w-0">
-            <h1 className="font-headline italic font-medium text-[1.85rem] md:text-[2.15rem] leading-none tracking-[-0.02em] text-on-surface">
+            <h1 className="font-headline-italic italic font-medium text-[1.85rem] md:text-[2.15rem] leading-none tracking-[-0.02em] text-on-surface">
               {greeting}
             </h1>
             <span
@@ -495,9 +495,11 @@ export function HomeHubClient() {
               style={{ animationDelay: "180ms" }}
               className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-4 lg:p-5 min-h-[200px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
-              <Image
+              <OpsImage
                 src="/images/espresso_extraction.jpg"
+                fetchPriority="high"
                 fill
+                sizes="(min-width: 1320px) 724px, (min-width: 768px) calc(58.333vw - 46px), calc(100vw - 50px)"
                 alt="Extracción de espresso doble en taza cerámica"
                 className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
@@ -560,9 +562,10 @@ export function HomeHubClient() {
               style={{ animationDelay: "240ms" }}
               className="silvestre-enter silvestre-card-photo group relative rounded-[18px] border border-roast/70 ring-1 ring-inset ring-on-primary/15 bg-espresso overflow-hidden flex flex-col justify-between p-4 lg:p-5 min-h-[200px] transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
             >
-              <Image
+              <OpsImage
                 src="/images/avocado_toast.jpg"
                 fill
+                sizes="(min-width: 1320px) 724px, (min-width: 768px) calc(58.333vw - 46px), calc(100vw - 50px)"
                 alt="Tostada de masa madre con aguacate, huevos revueltos y tomates cherry asados"
                 className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />

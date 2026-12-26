@@ -8,7 +8,7 @@ import {
   SilvestreMark,
 } from "@/components/stitch/Icons";
 import type { HomeModule, RecipeMedia } from "@/types/ops";
-import Image from "next/image";
+import { OpsImage } from "@/components/ops/OpsImage";
 import { CAFE_TIME_ZONE } from "@/lib/shift-reset";
 
 export interface AppTopBarSlotProps {
@@ -151,7 +151,7 @@ export function MediaSlot({
       className="silvestre-card-light rounded-[18px] border border-outline-variant/90 p-2 flex flex-col gap-2 h-full"
     > 
       <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[clamp(120px,22dvh,230px)] bg-espresso">
-        {src ? <Image src={src} alt={media.alt} fill className="object-cover transition-transform duration-700 ease-out hover:scale-[1.03]" /> : (
+        {src ? <OpsImage src={src} alt={media.alt} fill sizes="(min-width: 1320px) 496px, (min-width: 768px) calc(41.667vw - 54px), calc(100vw - 66px)" className="object-cover transition-transform duration-700 ease-out hover:scale-[1.03]" /> : (
           <div
             role="img"
             aria-label={media.alt}

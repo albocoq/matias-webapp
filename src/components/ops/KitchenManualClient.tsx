@@ -8,7 +8,7 @@ import { KITCHEN_CATEGORIES } from "@/lib/ops-catalog";
 import { getOpsRepository } from "@/lib/repositories";
 import { refreshOps } from "@/lib/repositories/refresh";
 import type { KitchenCategory, RecipeOrPrep } from "@/types/ops";
-import Image from "next/image";
+import { OpsImage } from "./OpsImage";
 
 const CATEGORY_VISUALS: Record<
   KitchenCategory,
@@ -183,9 +183,10 @@ export function KitchenManualClient({
                     className="silvestre-card-photo group w-full text-left rounded-[18px] border border-outline-variant/90 hover:border-tertiary/60 bg-surface-low overflow-hidden flex flex-col transition-all duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary active:translate-y-0 active:scale-[0.99]"
                   >
                     <div className="relative w-full flex-1 min-h-[112px] overflow-hidden bg-espresso">
-                      <Image
+                      <OpsImage
                         src={visual.image}
                         fill
+                        sizes="(min-width: 1320px) 618px, (min-width: 768px) calc(50vw - 42px), calc(100vw - 50px)"
                         alt={category.label}
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />

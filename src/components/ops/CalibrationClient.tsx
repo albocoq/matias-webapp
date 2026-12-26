@@ -6,7 +6,7 @@ import { AppTopBarSlot, StatusNoteSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
 import { refreshOps } from "@/lib/repositories/refresh";
 import type { EspressoCalibrationSpec, EspressoMetricKey } from "@/types/ops";
-import Image from "next/image";
+import { OpsImage } from "./OpsImage";
 
 const METRIC_DOT_CLASSES: Record<EspressoMetricKey, string> = {
   dose: "bg-caramel",
@@ -106,9 +106,10 @@ export function CalibrationClient() {
                 className="silvestre-enter silvestre-card-light col-span-12 md:col-span-6 rounded-[18px] border border-outline-variant/90 p-3 flex flex-col"
               >
                 <div className="relative flex-1 rounded-[12px] overflow-hidden min-h-[180px] bg-espresso">
-                  <Image
+                  <OpsImage
                     src={"/images/espresso_scale.jpg"}
                     fill
+                    sizes="(min-width: 1320px) 594px, (min-width: 768px) calc(50vw - 66px), calc(100vw - 74px)"
                     alt="Taza de espresso sobre báscula digital junto a portafiltro cargado"
                     className="w-full h-full object-cover"
                   />

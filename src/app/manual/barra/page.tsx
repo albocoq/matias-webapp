@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { bundledImageProps } from "@/lib/bundled-images";
 import { useEffect, useState } from "react";
 import { AppTopBarSlot } from "@/components/stitch/ShellSlots";
 import { getOpsRepository } from "@/lib/repositories";
@@ -13,10 +14,12 @@ function BarThumbnail({ url }: { url: string | null }) {
 
   return (
     <img
-      src={src}
+      {...bundledImageProps(src, true)}
+      sizes="56px"
       alt=""
-      width={64}
-      height={64}
+      width={56}
+      height={56}
+      decoding="async"
       loading="lazy"
       onError={() => setFailedUrl(url)}
       className="size-14 shrink-0 rounded-lg object-cover"

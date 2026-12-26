@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { OpsImage } from "@/components/ops/OpsImage";
 import Link from "next/link";
 import {
   ArrowForwardIcon,
@@ -99,11 +99,12 @@ export function AdminDirectory() {
                   className="group silvestre-card-light flex min-h-16 items-center gap-3 rounded-lg border border-outline-variant p-3 hover:border-tertiary focus-visible:outline-tertiary"
                 >
                   {"image" in section ? (
-                    <Image
+                    <OpsImage
                       src={section.image}
                       alt=""
-                      width={64}
-                      height={64}
+                      width={48}
+                      height={48}
+                      sizes="48px"
                       className="h-12 w-12 shrink-0 rounded-md object-cover"
                     />
                   ) : (

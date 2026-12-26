@@ -16,7 +16,7 @@ export async function GET() {
   const store = await cookies();
   const token = store.get(STAFF_SESSION_COOKIE)?.value;
   const authenticated = await verifySessionToken("staff", token);
-  return NextResponse.json({ authenticated });
+  return NextResponse.json({ authenticated }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export function POST(request: Request) {
