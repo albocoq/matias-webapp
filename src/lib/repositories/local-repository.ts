@@ -12,6 +12,8 @@ import {
 } from "../shift-reset.ts";
 import type {
   HistoryEntry,
+  HomeSummary,
+  HomeShiftProgress,
   HistoryChange,
   ChecklistItem,
   ChecklistItemInput,
@@ -198,8 +200,86 @@ function applyCatalogChange(store: LocalStoreState, items: ChecklistItem[], prev
   return { ...store, checklistItems: items, checklistRuns };
 }
 
+function computeShiftProgress(
+  items: ChecklistItem[],
+  run: ChecklistRun,
+  shift: ShiftType,
+): HomeShiftProgress {
+  const shiftItems = items.filter((item) => item.shift === shift);
+  const checkedBarra = new Set(run.stations.barra.checkedItemIds);
+  const checkedCocina = new Set(run.stations.cocina.checkedItemIds);
+
+  let done = 0;
+  let barraDone = 0;
+  let barraTotal = 0;
+  let cocinaDone = 0;
+  let cocinaTotal = 0;
+  let nextTitle: string | null = null;
+
+  for (const item of shiftItems) {
+    const isBarra = item.station === "barra";
+    const isDone = isBarra
+      ? checkedBarra.has(item.id)
+      : checkedCocina.has(item.id);
+
+    if (isBarra) {
+      barraTotal += 1;
+      if (isDone) barraDone += 1;
+    } else {
+      cocinaTotal += 1;
+      if (isDone) cocinaDone += 1;
+    }
+
+    if (isDone) {
+      done += 1;
+    } else if (!nextTitle) {
+      nextTitle = item.title;
+    }
+  }
+
+  const total = shiftItems.length;
+  return {
+    done,
+    total,
+    nextTitle,
+    stations: {
+      barra: {
+        done: barraDone,
+        total: barraTotal,
+        finalized: Boolean(run.stations.barra.finalizedAt),
+      },
+      cocina: {
+        done: cocinaDone,
+        total: cocinaTotal,
+        finalized: Boolean(run.stations.cocina.finalizedAt),
+      },
+    },
+  };
+}
+
 export class LocalOpsRepository implements OpsRepository {
   readonly providerName = "local" as const;
+
+  async getHomeSummary(now: Date = new Date()): Promise<HomeSummary> {
+    const store = readStore(now);
+    const apertura = resolveChecklistRun(store.checklistRuns.apertura, "apertura", now);
+    const cierre = resolveChecklistRun(store.checklistRuns.cierre, "cierre", now);
+    const resets = [apertura, cierre].filter(result => result.wasReset);
+    if (resets.length) {
+      saveRuns(store, resets.map(result => result.run), "rollover", now);
+    }
+
+    const items = [...store.checklistItems].sort((a, b) => a.order - b.order);
+    return {
+      apertura: computeShiftProgress(items, apertura.run, "apertura"),
+      cierre: computeShiftProgress(items, cierre.run, "cierre"),
+      calibration: {
+        ratio: store.calibrationSpec.ratio,
+        metrics: store.calibrationSpec.metrics.map(({ key, target, unit }) => ({ key, target, unit })),
+      },
+      kitchenRecipeCount: store.recipes.filter(recipe => recipe.category !== "barra").length,
+    };
+  }
 
   async listStaffNames(): Promise<string[]> {
     return [...readStore().staffNames];

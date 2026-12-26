@@ -1,5 +1,6 @@
 import type {
   HistoryEntry,
+  HomeSummary,
   ChecklistItem,
   ChecklistItemInput,
   ChecklistRun,
@@ -17,6 +18,8 @@ import type {
 
 export interface OpsRepository {
   readonly providerName: "local" | "supabase";
+
+  getHomeSummary(): Promise<HomeSummary>;
 
   listStaffNames(): Promise<string[]>;
   saveStaffMember(name: string, previousName?: string): Promise<string[]>;

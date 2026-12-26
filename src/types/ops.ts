@@ -120,6 +120,29 @@ export interface EspressoCalibrationSpec {
   updatedAt: string;
 }
 
+export interface HomeStationProgress {
+  done: number;
+  total: number;
+  finalized: boolean;
+}
+
+export interface HomeShiftProgress {
+  done: number;
+  total: number;
+  nextTitle: string | null;
+  stations: Record<Station, HomeStationProgress>;
+}
+
+export interface HomeSummary {
+  apertura: HomeShiftProgress;
+  cierre: HomeShiftProgress;
+  calibration: {
+    ratio: string;
+    metrics: Pick<EspressoMetric, "key" | "target" | "unit">[];
+  } | null;
+  kitchenRecipeCount: number;
+}
+
 export interface OpsDataSnapshot {
   staffNames: string[];
   checklistItems: ChecklistItem[];

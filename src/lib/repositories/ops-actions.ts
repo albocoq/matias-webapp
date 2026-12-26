@@ -3,6 +3,7 @@ import type { OpsRepository } from "./types";
 export type OpsAction = Exclude<keyof OpsRepository, "providerName">;
 
 export const actionRole = {
+  getHomeSummary: "staff",
   listStaffNames: "staff",
   listChecklistItems: "staff",
   getChecklistView: "staff",

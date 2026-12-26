@@ -1,9 +1,10 @@
-import { getCafeDateKey } from "@/lib/shift-reset";
+import { getCafeDateKey } from "../shift-reset.ts";
 import type {
   ChecklistItemInput, ChecklistRun, EspressoCalibrationSpecInput, RecipeCategory,
   RecipeOrPrepInput, ShiftType, Station,
 } from "@/types/ops";
-import { actionRole, type OpsAction } from "./ops-actions";
+import { actionRole, type OpsAction } from "./ops-actions.ts";
+import { isHomeSummary, isRecord } from "./ops-validation.ts";
 import type { OpsRepository } from "./types";
 
 async function call<M extends OpsAction>(
@@ -31,15 +32,19 @@ async function call<M extends OpsAction>(
     throw new Error("La sesión ha caducado. Vuelve a ingresar el código.");
   }
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body || !("data" in body)) {
-    throw new Error(body?.error || "No se pudo completar la operación.");
+  if (!response.ok || !isRecord(body) || !("data" in body)) {
+    throw new Error(isRecord(body) && typeof body.error === "string" ? body.error : "No se pudo completar la operación.");
   }
-  return body.data;
+  if (action === "getHomeSummary" && !isHomeSummary(body.data)) {
+    throw new Error("No se pudieron leer los datos del inicio.");
+  }
+  return body.data as Awaited<ReturnType<OpsRepository[M]>>;
 }
 
 export class SupabaseOpsRepository implements OpsRepository {
   readonly providerName = "supabase" as const;
 
+  getHomeSummary() { return call("getHomeSummary"); }
   listStaffNames() { return call("listStaffNames"); }
   saveStaffMember(name: string, previousName?: string) {
     return call("saveStaffMember", { name, previousName });

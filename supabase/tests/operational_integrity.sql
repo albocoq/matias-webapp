@@ -20,6 +20,9 @@ declare
 begin
   perform public.silvestre_admin('saveStaffMember', '{"name":"Integrity A"}', day_one);
   perform public.silvestre_admin('saveStaffMember', '{"name":"Integrity B"}', day_one);
+  -- The example catalog may have only one bar task; ensure a real reorder.
+  perform public.silvestre_admin('saveChecklistItem',
+    '{"creationId":"integrity-reorder-fixture","shift":"apertura","station":"barra","title":"Reorder fixture","order":10000,"required":false}', day_one);
   view_data := public.silvestre_staff('getChecklistView', '{"shift":"apertura"}', day_one);
   r := view_data->'run';
   old_cocina := r#>'{stations,cocina}';

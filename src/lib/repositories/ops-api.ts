@@ -1,6 +1,6 @@
 import "server-only";
 import { readBoundedJson, RequestJsonError } from "@/lib/request-json";
-import { isRecord, MAX_OPS_BYTES, validateOpsPayload } from "./ops-validation";
+import { isHomeSummary, isRecord, MAX_OPS_BYTES, validateOpsPayload } from "./ops-validation";
 import { jsonRequestStatus } from "@/lib/request-security";
 import { originConfiguration, productionConfigurationIssues, providerIssues, supabaseIssues, supabaseUrl } from "@/lib/config-validation";
 import { configurationError } from "@/lib/config-diagnostics";
@@ -55,7 +55,13 @@ export async function handleOpsRequest(request: NextRequest, role: AuthRole) {
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
-    if (response.ok) return reply({ data: await response.json() });
+    if (response.ok) {
+      const data: unknown = await response.json();
+      if (body.action === "getHomeSummary" && !isHomeSummary(data)) {
+        return reply({ error: "No se pudieron leer los datos del inicio.", code: "DATABASE_UNAVAILABLE" }, 502);
+      }
+      return reply({ data });
+    }
     const error = await response.json().catch(() => ({}));
     if (error.code === "PT409" || error.code === "PT400") {
       return reply({ error: error.message }, error.code === "PT409" ? 409 : 400);

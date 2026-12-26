@@ -14,85 +14,14 @@ import { getOpsRepository } from "@/lib/repositories";
 import { CAFE_TIME_ZONE, getCafeHour } from "@/lib/shift-reset";
 import { refreshOps } from "@/lib/repositories/refresh";
 import type {
-  ChecklistItem,
-  ChecklistRun,
-  EspressoCalibrationSpec,
+  HomeShiftProgress,
+  HomeSummary,
   ShiftType,
-  Station,
 } from "@/types/ops";
 import { OpsImage } from "./OpsImage";
 
-interface StationProgress {
-  done: number;
-  total: number;
-  finalized: boolean;
-}
-
-interface ShiftProgress {
-  done: number;
-  total: number;
-  percent: number;
-  nextTitle: string | null;
-  stations: Record<Station, StationProgress>;
-}
-
-function computeShiftProgress(
-  items: ChecklistItem[],
-  run: ChecklistRun,
-  shift: ShiftType,
-): ShiftProgress {
-  const shiftItems = items.filter((item) => item.shift === shift);
-  const checkedBarra = new Set(run.stations.barra.checkedItemIds);
-  const checkedCocina = new Set(run.stations.cocina.checkedItemIds);
-
-  let done = 0;
-  let barraDone = 0;
-  let barraTotal = 0;
-  let cocinaDone = 0;
-  let cocinaTotal = 0;
-  let nextTitle: string | null = null;
-
-  for (const item of shiftItems) {
-    const isBarra = item.station === "barra";
-    const isDone = isBarra
-      ? checkedBarra.has(item.id)
-      : checkedCocina.has(item.id);
-
-    if (isBarra) {
-      barraTotal += 1;
-      if (isDone) barraDone += 1;
-    } else {
-      cocinaTotal += 1;
-      if (isDone) cocinaDone += 1;
-    }
-
-    if (isDone) {
-      done += 1;
-    } else if (!nextTitle) {
-      nextTitle = item.title;
-    }
-  }
-
-  const total = shiftItems.length;
-  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-  return {
-    done,
-    total,
-    percent,
-    nextTitle,
-    stations: {
-      barra: {
-        done: barraDone,
-        total: barraTotal,
-        finalized: Boolean(run.stations.barra.finalizedAt),
-      },
-      cocina: {
-        done: cocinaDone,
-        total: cocinaTotal,
-        finalized: Boolean(run.stations.cocina.finalizedAt),
-      },
-    },
-  };
+function progressPercent(progress: HomeShiftProgress | null): number {
+  return progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
 }
 
 function formatEditorialDate(date: Date): string {
@@ -134,27 +63,13 @@ const KITCHEN_SHORT_LABELS = [
 
 export function HomeHubClient() {
   const repo = useMemo(() => getOpsRepository(), []);
-  const [apertura, setApertura] = useState<ShiftProgress | null>(null);
-  const [cierre, setCierre] = useState<ShiftProgress | null>(null);
-  const [calibration, setCalibration] =
-    useState<EspressoCalibrationSpec | null>(null);
-  const [recipeCount, setRecipeCount] = useState<number | null>(null);
+  const [summary, setSummary] = useState<HomeSummary | null>(null);
   const [now, setNow] = useState<Date | null>(null);
   const [syncError, setSyncError] = useState(false);
 
   const loadSummary = useCallback(async () => {
     try {
-      const [items, apRes, ciRes, spec, recipes] = await Promise.all([
-        repo.listChecklistItems(),
-        repo.getChecklistRun("apertura"),
-        repo.getChecklistRun("cierre"),
-        repo.getCalibrationSpec(),
-        repo.listRecipes(),
-      ]);
-      setApertura(computeShiftProgress(items, apRes.run, "apertura"));
-      setCierre(computeShiftProgress(items, ciRes.run, "cierre"));
-      setCalibration(spec);
-      setRecipeCount(recipes.filter((recipe) => recipe.category !== "barra").length);
+      setSummary(await repo.getHomeSummary());
       setSyncError(false);
     } catch {
       setSyncError(true);
@@ -170,6 +85,13 @@ export function HomeHubClient() {
   }, []);
 
   useEffect(() => refreshOps(loadSummary), [loadSummary]);
+
+  const apertura = summary?.apertura ?? null;
+  const cierre = summary?.cierre ?? null;
+  const calibration = summary?.calibration ?? null;
+  const recipeCount = summary?.kitchenRecipeCount ?? null;
+  const aperturaPercent = progressPercent(apertura);
+  const cierrePercent = progressPercent(cierre);
 
   const activeShift = now ? getActiveShift(now) : null;
   const greeting = now ? getGreeting(now) : "Bienvenido";
@@ -317,7 +239,7 @@ export function HomeHubClient() {
                 <div className="w-full h-1.5 rounded-full bg-surface-high/90 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-tertiary to-caramel transition-all duration-500 ease-out"
-                    style={{ width: `${apertura?.percent ?? 0}%` }}
+                    style={{ width: `${aperturaPercent}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -366,7 +288,7 @@ export function HomeHubClient() {
                     </span>
                   </div>
                   <span className="font-mono text-label-sm font-semibold text-on-surface tabular-nums shrink-0">
-                    {apertura ? `${apertura.percent}%` : "—"}
+                    {apertura ? `${aperturaPercent}%` : "—"}
                   </span>
                 </div>
               </div>
@@ -428,7 +350,7 @@ export function HomeHubClient() {
                 <div className="w-full h-1.5 rounded-full bg-on-primary/12 overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-caramel to-[#d2ab84] transition-all duration-500 ease-out"
-                    style={{ width: `${cierre?.percent ?? 0}%` }}
+                    style={{ width: `${cierrePercent}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -477,7 +399,7 @@ export function HomeHubClient() {
                     </span>
                   </div>
                   <span className="font-mono text-label-sm font-semibold text-on-primary tabular-nums shrink-0">
-                    {cierre ? `${cierre.percent}%` : "—"}
+                    {cierre ? `${cierrePercent}%` : "—"}
                   </span>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import type { HomeSummary, HomeShiftProgress, HomeStationProgress } from "@/types/ops";
 import type { OpsAction } from "./ops-actions";
 
 export const HISTORY_PAGE_SIZE = 200;
@@ -70,9 +71,42 @@ function calibration(p: RecordValue): boolean {
     new Set(p.metrics.map(m => m.key)).size === 4;
 }
 
+function count(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function homeStation(value: unknown): value is HomeStationProgress {
+  return isRecord(value) && fields(value, ["done", "total", "finalized"]) &&
+    count(value.done) && count(value.total) && value.done <= value.total &&
+    typeof value.finalized === "boolean";
+}
+
+function homeShift(value: unknown): value is HomeShiftProgress {
+  if (!isRecord(value) || !fields(value, ["done", "total", "nextTitle", "stations"]) ||
+      !count(value.done) || !count(value.total) ||
+      !isRecord(value.stations) || !fields(value.stations, ["barra", "cocina"]) ||
+      !homeStation(value.stations.barra) || !homeStation(value.stations.cocina)) return false;
+  const { barra, cocina } = value.stations;
+  return value.done === barra.done + cocina.done && value.total === barra.total + cocina.total &&
+    (value.done === value.total ? value.nextTitle === null : typeof value.nextTitle === "string" && value.nextTitle.trim().length > 0);
+}
+
+export function isHomeSummary(value: unknown): value is HomeSummary {
+  if (!isRecord(value) || !fields(value, ["apertura", "cierre", "calibration", "kitchenRecipeCount"]) ||
+      !homeShift(value.apertura) || !homeShift(value.cierre) || !count(value.kitchenRecipeCount)) return false;
+  const spec = value.calibration;
+  return spec === null || (isRecord(spec) && fields(spec, ["ratio", "metrics"]) &&
+    typeof spec.ratio === "string" && Array.isArray(spec.metrics) && spec.metrics.length === 4 &&
+    spec.metrics.every(metric => isRecord(metric) && fields(metric, ["key", "target", "unit"]) &&
+      typeof metric.key === "string" && ["dose", "yield", "time", "temperature"].includes(metric.key) &&
+      typeof metric.target === "string" && typeof metric.unit === "string") &&
+    new Set(spec.metrics.map(metric => metric.key)).size === 4);
+}
+
 export function validateOpsPayload(action: OpsAction, p: RecordValue): string | null {
   let valid = true;
   switch (action) {
+    case "getHomeSummary": valid = fields(p, []); break;
     case "saveStaffMember": valid = text(p.name, 120, true) && optional(p.previousName, v => text(v, 120, true)); break;
     case "deleteStaffMember": valid = text(p.name, 120, true); break;
     case "saveChecklistItem":
