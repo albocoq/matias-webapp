@@ -9,7 +9,8 @@
     "build:webpack": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/shift-reset.test.ts src/lib/auth.test.ts src/lib/request-security.test.ts src/lib/config-validation.test.ts src/lib/operational-validation.test.ts src/lib/service-worker.test.ts src/lib/local-integrity.test.ts src/lib/bundled-images.test.ts src/lib/home-summary.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/shift-reset.test.ts src/lib/auth.test.ts src/lib/request-security.test.ts src/lib/config-validation.test.ts src/lib/operational-validation.test.ts src/lib/service-worker.test.ts src/lib/local-integrity.test.ts src/lib/bundled-images.test.ts src/lib/home-summary.test.ts src/components/ops/admin/history.test.ts",
+    "test:integration": "node --experimental-strip-types supabase/tests/home_summary_http.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

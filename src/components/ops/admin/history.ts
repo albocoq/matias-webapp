@@ -1,9 +1,10 @@
-import { KITCHEN_CATEGORIES, SHIFT_LABELS } from "@/lib/ops-catalog";
+import { KITCHEN_CATEGORIES, SHIFT_LABELS } from "../../../lib/ops-catalog.ts";
 import type {
   HistoryEntry,
   ChecklistItem,
   RecipeOrPrep,
   EspressoCalibrationSpec,
+  ChecklistStationState,
 } from "@/types/ops";
 
 export const areas = [
@@ -16,6 +17,15 @@ export const areas = [
   "Reinicios",
 ] as const;
 type Fields = Record<string, string>;
+type Milestone = "start" | "end" | "reopen";
+
+function hasActivity(state: ChecklistStationState) {
+  return Boolean(state.responsibleName.trim() || state.checkedItemIds.length || state.finalizedAt);
+}
+
+function stationStatus(state: ChecklistStationState) {
+  return state.finalizedAt ? "Finalizado" : hasActivity(state) ? "En curso" : "Sin iniciar";
+}
 function itemFields(item: ChecklistItem): Fields {
   return {
     Título: item.title,
@@ -71,6 +81,7 @@ export function describe(entry: HistoryEntry) {
   let context = "";
   let before: Fields = {};
   let after: Fields = {};
+  let milestone: Milestone | null = null;
   switch (entry.kind) {
     case "staff":
       area = "Equipo";
@@ -134,17 +145,26 @@ export function describe(entry: HistoryEntry) {
         (id) => !next.checkedItemIds.includes(id),
       );
       if (kind === "reset") title = "Reinicio manual";
-      else if (kind === "rollover") title = "Cambio de jornada";
-      else if (next.finalizedAt && !prev.finalizedAt)
-        title = "Turno finalizado";
-      else if (prev.finalizedAt && !next.finalizedAt) title = "Turno reabierto";
-      else if (added.length) title = "Tarea completada";
+      else if (kind === "rollover") title = "Reinicio diario";
+      else if (next.finalizedAt && !prev.finalizedAt) {
+        title = "Fin de turno";
+        milestone = "end";
+      } else if (prev.finalizedAt && !next.finalizedAt) {
+        title = "Turno reabierto";
+        milestone = "reopen";
+      } else if (!hasActivity(prev) && hasActivity(next)) {
+        title = "Inicio de turno";
+        milestone = "start";
+      } else if (added.length) title = "Tarea completada";
       else if (removed.length) title = "Tarea desmarcada";
       else title = "Responsable actualizado";
       context = [
         SHIFT_LABELS[entry.shift],
         entry.station === "barra" ? "Barra" : "Cocina",
-        state.responsibleName,
+        state.responsibleName || (milestone ? "Sin responsable asignado" : ""),
+        milestone === "end"
+          ? `${tasks.filter(task => next.checkedItemIds.includes(task.id)).length}/${tasks.length} tareas completadas`
+          : null,
         kind === "service"
           ? tasks.find(task => task.id === (added[0] ?? removed[0]))?.title
           : entry.day.split("-").reverse().join("/"),
@@ -162,8 +182,8 @@ export function describe(entry: HistoryEntry) {
           ? "Completada"
           : "Pendiente";
       }
-      before.Estado = prev.finalizedAt ? "Finalizado" : "En curso";
-      after.Estado = next.finalizedAt ? "Finalizado" : "En curso";
+      before.Estado = stationStatus(prev);
+      after.Estado = stationStatus(next);
       break;
     }
   }
@@ -176,5 +196,5 @@ export function describe(entry: HistoryEntry) {
   const fields = Array.from(
     new Set([...Object.keys(before), ...Object.keys(after)]),
   ).filter((key) => summary || (before[key] ?? "") !== (after[key] ?? ""));
-  return { at: entry.at, area, title, context, before, after, fields };
+  return { at: entry.at, area, title, context, before, after, fields, milestone };
 }

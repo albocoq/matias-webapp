@@ -124,6 +124,20 @@ Local development mode remains available using `NEXT_PUBLIC_DATA_PROVIDER=local`
 Supabase mode requires network access. Visible staff screens refresh every five
 seconds and on focus or reconnection. The checklist reads tasks, staff and
 progress in one transaction. Edits to different stations can succeed independently.
+Home refreshes use one `getHomeSummary` staff RPC. Apply
+`20261226000300_home_summary.sql` before deploying any application version that
+uses it. The migration preserves all prior staff RPC actions, so the existing
+application can continue running during the database upgrade. Verify the deployed
+dispatcher definition with the read-only query below before releasing the client:
+
+```sql
+select pg_get_functiondef('public.silvestre_staff(text,jsonb,date)'::regprocedure);
+```
+
+The definition must include `when 'getHomeSummary' then`. The preceding
+dispatcher returns SQLSTATE `PT400` for that action, which the API forwards as
+HTTP 400. If the migration is pending, apply that file once in filename order.
+
 If two tablets edit the same station from the same revision, the second write
 is rejected and the checklist reloads with a message prompting the user to retry.
 Manual resets and catalog changes invalidate stale station revisions. At midnight
@@ -187,6 +201,13 @@ of finalized tasks. For two simultaneous PostgreSQL connections, use
 database named `silvestre_test` (or `silvestre_test_*`) with `PGHOST` set to its local
 Unix socket directory. This concurrency test commits fixtures, so use a disposable
 database only.
+
+Run `pnpm build` followed by `pnpm test:integration` to exercise the production
+HTTP API against disposable Docker PostgreSQL and PostgREST instances. The test
+uses fixture PINs, reproduces the previous dispatcher rejection, applies the
+remaining migrations, checks Home refreshes and authorization, and runs all SQL
+integration tests plus the concurrent creation test. Docker and OpenSSL are
+required. The test uses only local services and cleans up its containers.
 
 The corrective migration `20261226000100_catalog_identifier_integrity.sql` follows
 `20261225000500_operational_integrity.sql`. It validates existing identifiers,

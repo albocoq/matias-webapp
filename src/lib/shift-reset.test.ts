@@ -36,23 +36,35 @@ test("resolveChecklistRun keeps run on the same local date and shift", () => {
 });
 
 test("resolveChecklistRun resets run when local date changes", () => {
-  const dayOne = new Date(2026, 11, 24, 22, 0, 0);
-  const dayTwo = new Date(2026, 11, 25, 7, 15, 0);
+  for (const [before, after, nextDate] of [
+    ["2026-12-24T22:59:59Z", "2026-12-24T23:00:00Z", "2026-12-25"],
+    ["2026-07-24T21:59:59Z", "2026-07-24T22:00:00Z", "2026-07-25"],
+  ] as const) {
+    const dayOne = new Date(before);
+    const dayTwo = new Date(after);
+    for (const shift of ["apertura", "cierre"] as const) {
+      let run = createEmptyChecklistRun(shift, dayOne);
+      for (const station of ["barra", "cocina"] as const) {
+        run = setStationResponsibleName(run, station, "Luis", dayOne);
+        run = toggleChecklistItem(run, station, `${shift}-${station}-1`, dayOne);
+        run = finalizeStationChecklist(run, station, dayOne);
+      }
 
-  let run = createEmptyChecklistRun("apertura", dayOne);
-  run = setStationResponsibleName(run, "barra", "Luis", dayOne);
-  run = toggleChecklistItem(run, "barra", "ap-barra-1", dayOne);
-
-  assert.equal(isChecklistRunStale(run, "apertura", dayTwo), true);
-
-  const resolved = resolveChecklistRun(run, "apertura", dayTwo);
-  assert.equal(resolved.wasReset, true);
-  assert.equal(
-    resolved.run.sessionKey,
-    buildChecklistSessionKey("2026-12-25", "apertura"),
-  );
-  assert.equal(resolved.run.stations.barra.responsibleName, "");
-  assert.deepEqual(resolved.run.stations.barra.checkedItemIds, []);
+      assert.equal(resolveChecklistRun(run, shift, dayOne).run, run);
+      assert.equal(isChecklistRunStale(run, shift, dayTwo), true);
+      const resolved = resolveChecklistRun(run, shift, dayTwo);
+      assert.equal(resolved.wasReset, true);
+      assert.equal(resolved.run.sessionKey, buildChecklistSessionKey(nextDate, shift));
+      for (const station of ["barra", "cocina"] as const) {
+        assert.deepEqual(resolved.run.stations[station], {
+          responsibleName: "",
+          checkedItemIds: [],
+          finalizedAt: null,
+        });
+      }
+      assert.equal(resolveChecklistRun(resolved.run, shift, dayTwo).wasReset, false);
+    }
+  }
 });
 
 test("resolveChecklistRun resets run when shift differs", () => {

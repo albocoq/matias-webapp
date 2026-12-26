@@ -4,12 +4,17 @@ do $$
 declare
   day_one date := '2099-12-24';
   day_two date := '2099-12-25';
+  day_three date := '2099-12-26';
   a jsonb;
   b jsonb;
   saved jsonb;
   item_id text;
   name text := 'Sync test';
   fixture jsonb;
+  shift_kind silvestre.shift;
+  station_kind silvestre.station;
+  station_state jsonb;
+  summary jsonb;
 begin
   perform public.silvestre_admin('saveStaffMember', jsonb_build_object('name', name), day_one);
   a := public.silvestre_staff('getChecklistView', '{"shift":"apertura"}', day_one);
@@ -97,6 +102,40 @@ begin
     raise exception 'Date moved backwards';
   exception when sqlstate 'PT409' then null;
   end;
+
+  -- Finalize both stations of both shifts, then let the next day's Home refresh reset them.
+  foreach shift_kind in array enum_range(null::silvestre.shift) loop
+    saved := public.silvestre_staff('getChecklistView', jsonb_build_object('shift', shift_kind), day_two)->'run';
+    foreach station_kind in array enum_range(null::silvestre.station) loop
+      saved := jsonb_set(saved, array['stations', station_kind::text, 'responsibleName'], to_jsonb(name));
+      saved := jsonb_set(saved, array['stations', station_kind::text, 'checkedItemIds'],
+        (select jsonb_agg(id) from silvestre.items where shift = shift_kind and station = station_kind));
+      saved := jsonb_set(saved, array['stations', station_kind::text, 'finalizedAt'], to_jsonb(clock_timestamp()));
+      saved := public.silvestre_staff('saveChecklistRun', jsonb_build_object('run', saved, 'station', station_kind), day_two);
+      if saved#>>array['stations', station_kind::text, 'finalizedAt'] is null then
+        raise exception 'Station not finalized: % / %', shift_kind, station_kind;
+      end if;
+    end loop;
+    if public.silvestre_staff('getChecklistView', jsonb_build_object('shift', shift_kind), day_two)->'run' <> saved then
+      raise exception 'Same-day refresh lost completed tasks';
+    end if;
+  end loop;
+
+  summary := public.silvestre_staff('getHomeSummary', '{}', day_three);
+  foreach shift_kind in array enum_range(null::silvestre.shift) loop
+    a := public.silvestre_staff('getChecklistView', jsonb_build_object('shift', shift_kind), day_three)->'run';
+    b := public.silvestre_staff('getChecklistView', jsonb_build_object('shift', shift_kind), day_three)->'run';
+    if a <> b or a->>'dateKey' <> day_three::text or summary#>>array[shift_kind::text, 'done'] <> '0' then
+      raise exception 'Next-day refresh inconsistent for %', shift_kind;
+    end if;
+    foreach station_kind in array enum_range(null::silvestre.station) loop
+      station_state := a->'stations'->station_kind::text;
+      if station_state - 'revision' is distinct from '{"responsibleName":"","checkedItemIds":[],"finalizedAt":null}'::jsonb
+          or summary#>array[shift_kind::text, 'stations', station_kind::text, 'finalized'] is distinct from 'false'::jsonb then
+        raise exception 'Station did not reset: % / %', shift_kind, station_kind;
+      end if;
+    end loop;
+  end loop;
 end
 $$;
 rollback;

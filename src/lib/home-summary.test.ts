@@ -47,13 +47,37 @@ test("local Home summary follows progress, optional tasks, catalog edits and dai
   await repository.saveCalibrationSpec({ ...spec, ratio: "1:3", expectedUpdatedAt: spec.updatedAt });
   assert.equal((await repository.getHomeSummary()).calibration?.ratio, "1:3");
 
+  // Complete every station in both shifts before simulating the next day.
+  for (const shift of ["apertura", "cierre"] as const) {
+    const view = await repository.getChecklistView(shift);
+    let run = view.run;
+    for (const station of ["barra", "cocina"] as const) {
+      run.stations[station].responsibleName = "Home Fixture";
+      run.stations[station].checkedItemIds = view.items.filter(item => item.station === station).map(item => item.id);
+      run.stations[station].finalizedAt = now.toISOString();
+      run = await repository.saveChecklistRun(run, station);
+    }
+  }
+  const completed = await repository.getHomeSummary();
+  for (const shift of ["apertura", "cierre"] as const) {
+    assert.equal(completed[shift].done, completed[shift].total);
+    for (const station of ["barra", "cocina"] as const) {
+      assert.equal(completed[shift].stations[station].finalized, true);
+    }
+  }
+
   const nextDay = new Date(now.getTime() + 36 * 3600000);
   const fresh = await repository.getHomeSummary(nextDay);
-  assert.equal(fresh.apertura.done, 0);
-  assert.equal(fresh.cierre.done, 0);
-  assert.equal(fresh.apertura.stations.barra.finalized, false);
-  assert.equal((await repository.getChecklistRun("apertura", nextDay)).run.dateKey, getCafeDateKey(nextDay));
-  assert.equal((await repository.getChecklistRun("cierre", nextDay)).run.dateKey, getCafeDateKey(nextDay));
+  for (const shift of ["apertura", "cierre"] as const) {
+    assert.equal(fresh[shift].done, 0);
+    assert.equal(fresh[shift].total, completed[shift].total);
+    const { run } = await repository.getChecklistRun(shift, nextDay);
+    assert.equal(run.dateKey, getCafeDateKey(nextDay));
+    for (const station of ["barra", "cocina"] as const) {
+      assert.equal(fresh[shift].stations[station].finalized, false);
+      assert.deepEqual(run.stations[station], { responsibleName: "", checkedItemIds: [], finalizedAt: null });
+    }
+  }
   const history = await repository.listHistory(now.toISOString(), new Date(nextDay.getTime() + 1000).toISOString());
   const rollovers = history.filter(entry => entry.kind === "rollover");
   assert.equal(rollovers.length, 4);
