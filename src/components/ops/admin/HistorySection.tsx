@@ -32,7 +32,6 @@ export function HistorySection() {
   const [pageLoading, setPageLoading] = useState(false);
   const range = useMemo(() => {
     const dates = getCafeMonthRange(month);
-    // Freeze the upper boundary for this browsing session so new activity does not shift pages.
     const now = new Date().toISOString();
     return { start: dates.start, end: now > dates.start && now < dates.end ? now : dates.end };
   }, [month, refresh]);

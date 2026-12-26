@@ -23,7 +23,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // HTTP caching handles hashed assets. Cache Storage retains only offline recovery.
   if (request.mode === "navigate") {
     event.respondWith(fetch(request, { cache: "no-store" }).catch(async () =>
       (await caches.match("/offline.html", { cacheName: CACHE_NAME })) || Response.error(),

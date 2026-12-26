@@ -1,4 +1,3 @@
-// Versioned files are immutable. Bump the filename version when replacing a photo.
 const VERSION = "v1";
 const originals = {
   avocado_toast: 1200,
@@ -28,7 +27,6 @@ export const bundledImages = Object.entries(originals).map(([name, fullWidth]) =
   thumbnails: thumbnailWidths.map(width => ({ width, url: asset(name, width, true) })),
 }));
 
-// Stored recipe URLs continue to resolve to their original photo.
 export function bundledImageProps(url: string, thumbnail = false) {
   const image = bundledImages.find(image => image.legacyUrl === url || image.fullUrl === url);
   if (!image) return { src: url };

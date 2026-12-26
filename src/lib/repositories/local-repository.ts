@@ -45,7 +45,6 @@ interface LocalStoreState {
 
 let memoryStore: LocalStoreState | null = null;
 
-// Keep legacy ties in their stored order and number each station independently.
 function numberChecklistItems(items: ChecklistItem[]): ChecklistItem[] {
   const counts = new Map<string, number>();
   return [...items].sort((a, b) => a.order - b.order).map(item => {

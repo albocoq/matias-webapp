@@ -52,7 +52,6 @@ export function getCafeMonthRange(month: string) {
     const offset = new Intl.DateTimeFormat("en-US", {
       timeZone: CAFE_TIME_ZONE, timeZoneName: "shortOffset",
     }).formatToParts(utc).find(part => part.type === "timeZoneName")?.value;
-    // Madrid changes its clock after midnight; the offset at UTC midnight is valid here.
     const hours = Number(offset?.replace("GMT", "") || "0");
     return new Date(utc.getTime() - hours * 3600000).toISOString();
   }

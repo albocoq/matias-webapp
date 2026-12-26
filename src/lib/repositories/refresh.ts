@@ -1,4 +1,3 @@
-// Refresh visible screens without overlapping requests or polling in the background.
 export function refreshOps(load: () => Promise<void>, interval = 5000): () => void {
   let running = false;
   let stopped = false;

@@ -78,7 +78,6 @@ export function AdminClient({ section }: { section: AdminSection | null }) {
   useEffect(() => {
     if (!authenticated || !section || section === "historial") return;
     if (section === "calibracion") {
-      // The editable calibration form retains its draft until saved or reopened.
       void loadData();
       return;
     }

@@ -66,7 +66,6 @@ export function SortableTaskList({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    // Settle each row from its on-screen position into its new layout slot.
     for (const row of list.current.children) {
       const previous = tops.get(row);
       if (previous === undefined) continue;

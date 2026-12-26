@@ -18,8 +18,6 @@ const MAX_FAILURES = 5;
 const WINDOW_SECONDS = 15 * 60;
 const localAttempts = new Map<string, { failures: number; expiresAt: number }>();
 
-// Local development uses a single-process counter. Supabase mode always uses
-// the shared database counter, including when several server instances are running.
 function recordLocalAttempt(role: AuthRole, source: string, correct: boolean): number {
   const key = role + ":" + source;
   const now = Date.now();

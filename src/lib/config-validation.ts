@@ -1,4 +1,3 @@
-// Shared by Next's build config and server-side request/authentication checks.
 export type ConfigIssue = {
   variable: "NEXT_PUBLIC_DATA_PROVIDER" | "SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_URL" |
     "SUPABASE_SECRET_KEY" | "STAFF_ACCESS_PIN" | "ADMIN_ACCESS_PIN" |
@@ -111,8 +110,6 @@ export function productionConfigurationIssues(): ConfigIssue[] {
 }
 
 export function buildConfigurationIssues(): ConfigIssue[] {
-  // Project variables are available in both phases of a standard Vercel production build.
-  // Other builds may receive server credentials only when the built application starts.
   return process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production"
     ? productionConfigurationIssues() : providerIssues();
 }

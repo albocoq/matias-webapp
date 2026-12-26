@@ -20,13 +20,11 @@ export function jsonRequestStatus(request: Request): number | null {
   return null;
 }
 
-// The deployment must overwrite this header at its trusted ingress and block direct access.
 export function trustedRequestSource(request: Request): string | null {
   if (sourceHeaderIssues().length) return process.env.NODE_ENV === "production" ? null : "development";
   const ip = request.headers.get(process.env.TRUSTED_CLIENT_IP_HEADER!)?.trim();
   if (!ip || !isIP(ip)) return null;
   if (isIP(ip) === 4) return ip;
-  // Group IPv6 privacy addresses by /64 and normalize mapped IPv4 addresses.
   const canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
   if (canonical.startsWith("::ffff:")) {
     const parts = canonical.slice(7).split(":").map(part => parseInt(part, 16));

@@ -13,14 +13,12 @@ function text(value: unknown, max: number, required = false): value is string {
   return typeof value === "string" && value.length <= max && !value.includes("\u0000") &&
     (!required || value.trim().length > 0);
 }
-// Match silvestre.canonical_catalog_id; do not normalize an identifier before lookup.
 export function isCatalogIdentifier(value: unknown): value is string {
   return typeof value === "string" && value === value.trim() &&
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
 }
 const identifier = isCatalogIdentifier;
 const optional = (value: unknown, check: (v: unknown) => boolean) => value === undefined || check(value);
-// Preserve existing safe Unicode slugs while rejecting path separators and traversal.
 const slug = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 120 &&
   value === value.trim() && value !== "." && value !== ".." && !/[\u0000-\u001f\u007f/\\?#%]/.test(value);
 const shift = (value: unknown) => value === "apertura" || value === "cierre";

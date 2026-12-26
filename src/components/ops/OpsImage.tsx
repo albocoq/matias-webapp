@@ -10,7 +10,6 @@ type OpsImageProps = {
 } & ({ fill: true; width?: never; height?: never } |
      { fill?: false; width: number; height: number });
 
-/** Serve bundled photos directly, keeping Next's existing loader for other media. */
 export function OpsImage({ src, fill, width, height, ...props }: OpsImageProps) {
   const image = bundledImageProps(src, !fill);
   if (!image.srcSet) {
