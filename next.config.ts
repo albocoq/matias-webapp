@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import path from "path";
+import { buildConfigurationIssues } from "./src/lib/config-validation.ts";
+import { logConfigurationIssues } from "./src/lib/config-diagnostics.ts";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -36,8 +38,13 @@ const nextConfig: NextConfig = {
 };
 
 export default function config(phase: string): NextConfig {
-  if (phase === PHASE_PRODUCTION_BUILD && process.env.NEXT_PUBLIC_DATA_PROVIDER !== "supabase") {
-    throw new Error("NEXT_PUBLIC_DATA_PROVIDER=supabase is required for production builds.");
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    const issues = buildConfigurationIssues();
+    if (issues.length) {
+      logConfigurationIssues("build", issues);
+      throw new Error("CONFIG_INVALID: Production configuration is invalid. " +
+        issues.map(issue => `${issue.variable} [${issue.code}]: ${issue.reason}`).join("; "));
+    }
   }
   return nextConfig;
 }

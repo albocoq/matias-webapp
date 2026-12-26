@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
-  isAuthConfigured,
   sanitizeNextPath,
   STAFF_SESSION_COOKIE,
   verifySessionToken,
 } from "@/lib/auth";
-import { applicationOrigin, productionConfigurationReady } from "@/lib/request-security";
+import { originConfiguration, productionConfigurationIssues } from "@/lib/config-validation";
+import { configurationError } from "@/lib/config-diagnostics";
 
 const PUBLIC_EXACT_PATHS = new Set([
   "/manifest.webmanifest",
@@ -38,10 +38,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const origin = applicationOrigin(request.url);
-  if (!origin || !productionConfigurationReady() ||
-      (process.env.NODE_ENV === "production" && !isAuthConfigured("staff"))) {
-    return NextResponse.json({ error: "Configuración de producción incompleta." }, { status: 503 });
+  const production = process.env.NODE_ENV === "production";
+  const { origin, issues: originIssues } = originConfiguration(production, request.url);
+  const issues = production ? productionConfigurationIssues() : originIssues;
+  if (!origin || issues.length) {
+    return NextResponse.json(configurationError("proxy", issues), { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }
 
   const staffToken = request.cookies.get(STAFF_SESSION_COOKIE)?.value;
@@ -67,7 +68,7 @@ export async function proxy(request: NextRequest) {
     const ok = await verifySessionToken("admin", adminToken);
     if (!ok) {
       return NextResponse.json(
-        { authenticated: false, error: "Acceso denegado." },
+        { authenticated: false, error: "Acceso denegado.", code: "AUTH_REQUIRED" },
         { status: 401 },
       );
     }
@@ -78,7 +79,7 @@ export async function proxy(request: NextRequest) {
     const ok = await verifySessionToken("staff", staffToken);
     if (!ok) {
       return NextResponse.json(
-        { authenticated: false, error: "Acceso denegado." },
+        { authenticated: false, error: "Acceso denegado.", code: "AUTH_REQUIRED" },
         { status: 401 },
       );
     }

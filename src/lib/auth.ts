@@ -1,3 +1,5 @@
+import { authConfigurationIssues, cookieSecretIssues, pinIssues } from "./config-validation.ts";
+
 export type AuthRole = "staff" | "admin";
 
 export const STAFF_SESSION_COOKIE = "silvestre_staff";
@@ -30,29 +32,16 @@ export function getSessionCookieOptions(
 }
 
 function getExpectedPin(role: AuthRole): string | null {
-  const value =
-    role === "admin"
-      ? process.env.ADMIN_ACCESS_PIN
-      : process.env.STAFF_ACCESS_PIN;
-  if (!value || !/^[0-9]{4,12}$/.test(value)) return null;
-  if (process.env.NODE_ENV === "production" && value.length < (role === "admin" ? 8 : 6)) return null;
-  const other = role === "admin" ? process.env.STAFF_ACCESS_PIN : process.env.ADMIN_ACCESS_PIN;
-  return value !== other ? value : null;
+  if (pinIssues(role, process.env.NODE_ENV === "production").length) return null;
+  return (role === "admin" ? process.env.ADMIN_ACCESS_PIN : process.env.STAFF_ACCESS_PIN) ?? null;
 }
 
 function getCookieSecret(): string | null {
-  const secret = process.env.AUTH_COOKIE_SECRET;
-  if (!secret) return null;
-  // Production expects 32 random bytes encoded as hexadecimal.
-  if (process.env.NODE_ENV === "production" &&
-      (!/^[a-fA-F0-9]{64}$/.test(secret) || new Set(secret.toLowerCase()).size < 8)) return null;
-  return secret;
+  return cookieSecretIssues(process.env.NODE_ENV === "production").length ? null : process.env.AUTH_COOKIE_SECRET ?? null;
 }
 
 export function isAuthConfigured(role: AuthRole): boolean {
-  return getExpectedPin(role) !== null && getCookieSecret() !== null &&
-    (process.env.NODE_ENV !== "production" ||
-      (getExpectedPin("staff") !== null && getExpectedPin("admin") !== null));
+  return authConfigurationIssues(process.env.NODE_ENV === "production", role).length === 0;
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {

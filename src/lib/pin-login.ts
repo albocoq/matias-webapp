@@ -5,13 +5,14 @@ import {
   createSessionToken,
   getCookieName,
   getSessionCookieOptions,
-  isAuthConfigured,
   verifyPin,
   sessionMaxAge,
   type AuthRole,
 } from "./auth";
 import { createHash } from "node:crypto";
-import { jsonRequestStatus, productionConfigurationReady, trustedRequestSource } from "./request-security";
+import { jsonRequestStatus, trustedRequestSource } from "./request-security";
+import { authConfigurationIssues, originConfiguration, productionConfigurationIssues, supabaseIssues, supabaseUrl, type ConfigIssue } from "./config-validation";
+import { configurationError, trustedIngressError } from "./config-diagnostics";
 
 const MAX_FAILURES = 5;
 const WINDOW_SECONDS = 15 * 60;
@@ -44,7 +45,7 @@ async function recordAttempt(role: AuthRole, source: string, correct: boolean): 
     if (process.env.NODE_ENV === "production") throw new Error("Missing Supabase configuration");
     return recordLocalAttempt(role, source, correct);
   }
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = supabaseUrl();
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) throw new Error("Missing Supabase configuration");
 
@@ -64,8 +65,8 @@ async function recordAttempt(role: AuthRole, source: string, correct: boolean): 
   return retryAfter;
 }
 
-function failure(error: string, status: number, retryAfter?: number) {
-  return NextResponse.json({ authenticated: false, error }, {
+function failure(error: string, status: number, retryAfter?: number, code?: string) {
+  return NextResponse.json({ authenticated: false, error, ...(code ? { code } : {}) }, {
     status,
     headers: {
       "Cache-Control": "private, no-store",
@@ -74,14 +75,23 @@ function failure(error: string, status: number, retryAfter?: number) {
   });
 }
 
+function configurationFailure(issues: ConfigIssue[]) {
+  const error = configurationError("pin-login", issues);
+  return failure(error.error, 503, undefined, error.code);
+}
+
 export async function handlePinLogin(request: Request, role: AuthRole) {
-  if (!productionConfigurationReady() || !isAuthConfigured(role)) {
-    return failure("Configuración de acceso incompleta en el servidor.", 503);
-  }
+  const production = process.env.NODE_ENV === "production";
+  const issues = production ? productionConfigurationIssues() : authConfigurationIssues(false, role);
+  if (issues.length) return configurationFailure(issues);
   const status = jsonRequestStatus(request);
+  if (status === 503) return configurationFailure(originConfiguration(production, request.url).issues);
   if (status) return failure(status === 415 ? "Se requiere JSON." : "Origen no permitido.", status);
   const source = trustedRequestSource(request);
-  if (!source) return failure("Configuración de acceso incompleta en el servidor.", 503);
+  if (!source) {
+    const error = trustedIngressError();
+    return failure(error.error, 503, undefined, error.code);
+  }
   let body: unknown;
   try { body = await readBoundedJson(request, 1024); }
   catch (error) { return failure((error as RequestJsonError).message, (error as RequestJsonError).status); }
@@ -91,13 +101,21 @@ export async function handlePinLogin(request: Request, role: AuthRole) {
 
   try {
     const correct = await verifyPin(role, body.pin);
-    const retryAfter = await recordAttempt(role, source, correct);
+    let retryAfter: number;
+    try {
+      retryAfter = await recordAttempt(role, source, correct);
+    } catch {
+      const issues = production ? productionConfigurationIssues() :
+        process.env.NEXT_PUBLIC_DATA_PROVIDER === "supabase" ? supabaseIssues(false) : [];
+      if (issues.length) return configurationFailure(issues);
+      return failure("No se pudo verificar el código. Inténtalo de nuevo más tarde.", 503, undefined, "DATABASE_UNAVAILABLE");
+    }
     if (retryAfter > 0) {
       const minutes = Math.ceil(retryAfter / 60);
       return failure(`Demasiados intentos. Vuelve a intentarlo en ${minutes} min.`, 429, retryAfter);
     }
     if (!correct) {
-      return failure(role === "admin" ? "Código de administración incorrecto." : "Código incorrecto.", 401);
+      return failure(role === "admin" ? "Código de administración incorrecto." : "Código incorrecto.", 401, undefined, "AUTH_INVALID");
     }
     const token = await createSessionToken(role);
     const response = NextResponse.json({ authenticated: true }, {
@@ -106,6 +124,8 @@ export async function handlePinLogin(request: Request, role: AuthRole) {
     response.cookies.set(getCookieName(role), token, getSessionCookieOptions(sessionMaxAge(role)));
     return response;
   } catch {
-    return failure("No se pudo verificar el código. Inténtalo de nuevo más tarde.", 503);
+    const issues = production ? productionConfigurationIssues() : authConfigurationIssues(false, role);
+    if (issues.length) return configurationFailure(issues);
+    return failure("No se pudo verificar el código. Inténtalo de nuevo más tarde.", 503, undefined, "AUTH_SERVICE_UNAVAILABLE");
   }
 }

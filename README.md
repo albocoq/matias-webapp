@@ -46,12 +46,36 @@ Configure these environment variables in `.env.local` (or in your hosting platfo
 openssl rand -hex 32
 ```
 
-Production requires a 64-character hexadecimal signing secret generated from 32 random bytes, both distinct PINs, Supabase credentials, and the settings below. The owner must configure credentials manually.
+Production requires exactly 64 hexadecimal characters generated from 32 random bytes, with at least eight distinct characters (case-insensitive). Both PINs must contain only ASCII digits, differ from one another, and satisfy their respective length rules. Both PINs and the signing secret must be valid even to open the staff login page. The owner must configure credentials manually.
 
-- `APP_ORIGIN` — exact public HTTPS origin, e.g. `https://cafe.example`, with no path.
-- `TRUSTED_CLIENT_IP_HEADER` — name of a single-IP header that the trusted hosting ingress **overwrites** from the actual connection source on every request. Block direct access to the application server and verify that visitors cannot supply or override that header. Do not select an arbitrary client-controlled forwarding header. The appropriate name depends on the hosting platform.
+- `APP_ORIGIN` — exact public HTTPS origin, e.g. `https://cafe.example`, with no non-root path, query, fragment or embedded credentials. A trailing slash is accepted.
+- `TRUSTED_CLIENT_IP_HEADER` — name of a single-IP header that the trusted hosting ingress **overwrites** from the actual connection source on every request. Block direct access to the application server and verify that visitors cannot supply or override that header. Do not select an arbitrary client-controlled forwarding header. The header name may contain only letters, digits and hyphens. The request must contain a single valid IP address. The appropriate name depends on the hosting platform.
 
 Runtime requests fail closed when production configuration is incomplete. For development on a LAN or behind a proxy, set APP_ORIGIN to the actual browser origin (HTTP is allowed in development).
+
+### Vercel production configuration and diagnostics
+
+In Project Settings → Environment Variables, select Production and configure:
+
+| Variable | Required setting |
+| --- | --- |
+| `NEXT_PUBLIC_DATA_PROVIDER` | Exactly `supabase` |
+| `SUPABASE_URL` | Project HTTPS URL without embedded credentials |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional fallback, public project URL only |
+| `SUPABASE_SECRET_KEY` | Non-blank, valid server secret key |
+| `STAFF_ACCESS_PIN` | 6–12 ASCII digits |
+| `ADMIN_ACCESS_PIN` | 8–12 ASCII digits, distinct from the staff PIN |
+| `AUTH_COOKIE_SECRET` | 64 hexadecimal characters, at least eight distinct case-insensitive characters |
+| `APP_ORIGIN` | Exact public HTTPS origin, e.g. `https://cafe.example` |
+| `TRUSTED_CLIENT_IP_HEADER` | `x-vercel-forwarded-for` for a verified standard Vercel ingress ([request headers](https://vercel.com/docs/headers/request-headers)) |
+
+Enable Vercel's automatic system environment variables so the build can detect `VERCEL=1` and `VERCEL_ENV=production`. Those builds validate all static settings before compilation. Other production builds require the public data provider at build time and may supply server-only settings at runtime. Runtime validation always applies in Next.js production mode. Key validity, database availability, actual browser origin and trusted ingress behavior are checked during requests. No database connection is needed to validate configuration at build time.
+
+After changing environment variables, create a new Production deployment and confirm that the production domain points to it. Next.js can inline `NEXT_PUBLIC_` values during the build, and Vercel retains the original environment of existing deployments.
+
+For a failed build, open the Vercel project → Deployments → failed deployment → Build Logs and search for `CONFIG_INVALID`. For a runtime failure, open the production URL to reproduce it, then open the project → Logs (runtime logs), select the production deployment, and search for `production_configuration_invalid` or `CONFIG_INVALID`. Each diagnostic includes a source, variable names, stable issue codes and explanations. Repeated identical diagnostics are limited to once per minute per server instance and source. Logs contain no configuration values or request credentials.
+
+Public error responses include a generic Spanish message and a stable code. `CONFIG_INVALID` (503) denotes invalid configuration, `TRUSTED_INGRESS_INVALID` (503) denotes a missing or invalid single-IP request header, `DATABASE_UNAVAILABLE` (502/503) denotes a database or rate-limiter failure, `AUTH_REQUIRED` / `AUTH_INVALID` (401) denote session or PIN failures, and `AUTH_SERVICE_UNAVAILABLE` (503) denotes an authentication service failure. Search for `trusted_ingress_invalid` in runtime logs if the configured IP header fails during login.
 
 Each source and PIN role permits five failed attempts in a 15-minute window.
 The fifth failure blocks that source and role for 15 minutes (HTTP 429 with
@@ -87,7 +111,7 @@ catalog, staff and daily resets.
    SUPABASE_SECRET_KEY=sb_secret_...
    ```
 
-   The existing `NEXT_PUBLIC_SUPABASE_URL` is also accepted. Use a secret key
+   `NEXT_PUBLIC_SUPABASE_URL` is accepted only when `SUPABASE_URL` is unset or empty. A non-empty `SUPABASE_URL` takes precedence even if invalid. Both URL settings must use HTTPS when selected in production, without embedded credentials. Use a secret key
    from Project Settings → API Keys. Keep it server-only and retain the PIN variables.
 3. Restart the dev server or rebuild the production deployment. Both tablets
    must use the same deployment. The service date is calculated on the server

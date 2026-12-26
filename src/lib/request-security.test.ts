@@ -9,6 +9,7 @@ test("production uses the configured origin and rejects spoofed origins or forwa
       NODE_ENV: "production", APP_ORIGIN: "https://cafe.example",
       TRUSTED_CLIENT_IP_HEADER: "x-verified-client-ip", NEXT_PUBLIC_DATA_PROVIDER: "supabase",
       SUPABASE_URL: "https://database.example", SUPABASE_SECRET_KEY: "fixture",
+      STAFF_ACCESS_PIN: "123456", ADMIN_ACCESS_PIN: "87654321", AUTH_COOKIE_SECRET: "0123456789abcdef".repeat(4),
     });
     const request = (origin: string, extra: Record<string,string> = {}) => new Request("http://localhost:3000/api/ops", {
       method: "POST", headers: { origin, "content-type": "application/json", ...extra },

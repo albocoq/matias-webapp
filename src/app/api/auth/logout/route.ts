@@ -1,5 +1,7 @@
 import { readBoundedJson, RequestJsonError } from "@/lib/request-json";
 import { jsonRequestStatus } from "@/lib/request-security";
+import { originConfiguration } from "@/lib/config-validation";
+import { configurationError } from "@/lib/config-diagnostics";
 import { NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
@@ -9,6 +11,7 @@ import {
 
 export async function POST(request: Request) {
   const status = jsonRequestStatus(request);
+  if (status === 503) return NextResponse.json(configurationError("auth-logout", originConfiguration(process.env.NODE_ENV === "production", request.url).issues), { status });
   if (status) return NextResponse.json({ error: "Solicitud no permitida." }, { status });
   let body: unknown;
   try { body = await readBoundedJson(request, 1024); }

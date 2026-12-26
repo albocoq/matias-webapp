@@ -1,35 +1,13 @@
 import { isIP } from "node:net";
 
+import { originConfiguration, productionConfigurationIssues, sourceHeaderIssues } from "./config-validation.ts";
+
 export function applicationOrigin(requestUrl?: string): string | null {
-  const configured = process.env.APP_ORIGIN;
-  if (!configured && process.env.NODE_ENV === "production") return null;
-  try {
-    const url = new URL(configured || requestUrl || "");
-    if (url.protocol !== "https:" && (process.env.NODE_ENV === "production" || url.protocol !== "http:")) return null;
-    if (configured && (url.pathname !== "/" || url.search || url.hash || url.username || url.password)) return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
+  return originConfiguration(process.env.NODE_ENV === "production", requestUrl).origin;
 }
 
 export function productionConfigurationReady(): boolean {
-  if (process.env.NODE_ENV !== "production") return true;
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  try {
-    const database = new URL(url || "");
-    return process.env.NEXT_PUBLIC_DATA_PROVIDER === "supabase" &&
-      database.protocol === "https:" && !database.username && !database.password &&
-      Boolean(process.env.SUPABASE_SECRET_KEY?.trim()) &&
-      Boolean(applicationOrigin()) && validSourceHeader();
-  } catch {
-    return false;
-  }
-}
-
-function validSourceHeader(): boolean {
-  const name = process.env.TRUSTED_CLIENT_IP_HEADER;
-  return Boolean(name && /^[a-z0-9-]+$/i.test(name));
+  return process.env.NODE_ENV !== "production" || productionConfigurationIssues().length === 0;
 }
 
 export function jsonRequestStatus(request: Request): number | null {
@@ -44,7 +22,7 @@ export function jsonRequestStatus(request: Request): number | null {
 
 // The deployment must overwrite this header at its trusted ingress and block direct access.
 export function trustedRequestSource(request: Request): string | null {
-  if (!validSourceHeader()) return process.env.NODE_ENV === "production" ? null : "development";
+  if (sourceHeaderIssues().length) return process.env.NODE_ENV === "production" ? null : "development";
   const ip = request.headers.get(process.env.TRUSTED_CLIENT_IP_HEADER!)?.trim();
   if (!ip || !isIP(ip)) return null;
   if (isIP(ip) === 4) return ip;
